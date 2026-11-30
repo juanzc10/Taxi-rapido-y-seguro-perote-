@@ -111,6 +111,7 @@ button{font:inherit;color:inherit}
 .nota{font-size:.72rem;color:var(--txt2);margin-top:4px}
 .campo{display:flex;align-items:center;gap:10px;background:var(--campo);border:1px solid transparent;border-radius:12px;padding:0 12px;min-height:50px;margin-top:8px}
 .campo:focus-within{border-color:var(--azul)}
+.campo.falta{border-color:#FF453A}
 .campo input{flex:1;min-width:0;border:none;background:transparent;color:var(--txt);font-size:1rem;outline:none;padding:13px 0}
 .campo input::placeholder{color:var(--txt2)}
 .btn-sec{width:100%;min-height:46px;margin-top:10px;border-radius:12px;border:1px solid var(--borde);background:none;color:#C7C7CC;font-size:.92rem;cursor:pointer}
@@ -185,7 +186,7 @@ button{font:inherit;color:inherit}
         <div class="detalle" id="detalle">Elige tu destino para ver el precio.</div>
         <div class="nota">Precio aproximado por kilómetros y minutos. El conductor lo confirma por WhatsApp.</div>
       </div>
-      <div class="campo"><span>🙋</span><input id="nombre" type="text" autocomplete="name" placeholder="Tu nombre (opcional)" maxlength="60"></div>
+      <div class="campo"><span>🙋</span><input id="nombre" type="text" autocomplete="name" placeholder="Tu nombre" maxlength="60" required aria-required="true"></div>
       <div class="campo"><span>🏠</span><input id="referencia" type="text" placeholder="Referencia: casa azul, frente a la tienda…" maxlength="120"></div>
       <button type="button" class="btn-sec" id="btnCompartir">📤 Compartir mi viaje con un familiar</button>
       <button type="button" class="btn-sec" id="btnSinDestino">💬 Pedir sin indicar destino</button>
@@ -843,6 +844,13 @@ function pedir() {
   const o = puntos.origen, d = puntos.destino;
   if (!o) { mostrarMensaje('Primero marca dónde te recogemos.', 'info'); entrarPin('origen'); return; }
   const nombre = $('nombre').value.trim(), ref = $('referencia').value.trim();
+  if (!nombre) {
+    mostrarMensaje('Escribe tu nombre para pedir el taxi.');
+    $('hoja').classList.add('expandida');
+    $('nombre').parentElement.classList.add('falta');
+    $('nombre').focus();
+    return;
+  }
   try { localStorage.setItem('taxiPeroteDatos', JSON.stringify({ nombre, ref })); } catch (e) {}
   const lineas = ['Hola Central TaxiPerote, necesito un taxi por favor:', '🛡️ Servicio de taxi seguro (unidades monitoreadas)'];
   if (nombre) lineas.push(`🙋 Nombre: ${nombre}`);
@@ -920,6 +928,9 @@ function iniciar() {
   $('btnConfirmar').addEventListener('click', confirmarPin);
   $('btnAtras').addEventListener('click', salirPin);
   $('cerrarMensaje').addEventListener('click', () => mostrarMensaje(''));
+  $('nombre').addEventListener('input', () => {
+    if ($('nombre').value.trim()) { $('nombre').parentElement.classList.remove('falta'); mostrarMensaje(''); }
+  });
   $('btnGps').addEventListener('click', () => { permisoBrujula(); pedirGPS(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && modoPin && document.activeElement !== $('pinInput')) salirPin(); });
   try { const g = JSON.parse(localStorage.getItem('taxiPeroteDatos') || '{}');
