@@ -96,6 +96,7 @@ button{font:inherit;color:inherit}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 0;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:0 0 auto;background:var(--campo);border:1px solid var(--borde);border-radius:20px;padding:0 14px;min-height:40px;font-size:.9rem;cursor:pointer}
+.chip.reciente{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip.activo{background:rgba(10,132,255,.2);border-color:var(--azul);color:#8EC5FF}
 .resumen{font-size:.82rem;color:#C7C7CC;padding:8px 2px 0;display:none}
 .extra{display:none;padding-top:6px}
@@ -189,7 +190,6 @@ button{font:inherit;color:inherit}
       <div class="campo"><span>🙋</span><input id="nombre" type="text" autocomplete="name" placeholder="Tu nombre" maxlength="60" required aria-required="true"></div>
       <div class="campo"><span>🏠</span><input id="referencia" type="text" placeholder="Referencia: casa azul, frente a la tienda…" maxlength="120"></div>
       <button type="button" class="btn-sec" id="btnCompartir">📤 Compartir mi viaje con un familiar</button>
-      <button type="button" class="btn-sec" id="btnSinDestino">💬 Pedir sin indicar destino</button>
       <p class="creditos">Mapa gratuito · OpenStreetMap</p>
     </div>
     <div class="pie"><button type="button" class="btn-principal" id="btnPedir">¿A dónde vas?</button></div>
@@ -652,7 +652,9 @@ function configurarBusquedaPin() {
     vista.classList.add('escribiendo');
     input.placeholder = 'Escribe calle, colonia o lugar';
     if (pinEsDireccion) { input.value = ''; pinEsDireccion = false; }   // campo limpio para escribir; al salir vuelve la dirección
-    if (cont.querySelector('.sug')) cont.style.display = 'block';
+    const recientes = modoPin === 'destino' ? leerRecientes() : [];
+    if (!input.value.trim() && recientes.length) pintar(cont, recientes.map(r => ({ ...r, detalle: '🕘 Destino reciente' })), '', elegir);
+    else if (cont.querySelector('.sug')) cont.style.display = 'block';
   });
   input.addEventListener('blur', () => setTimeout(() => {
     if (document.activeElement === input) return;
@@ -666,7 +668,9 @@ function configurarBusquedaPin() {
     pinEsDireccion = false;
     const val = input.value.trim(); clearTimeout(tempBusqueda);
     if (!val) { cont.style.display = 'none'; return; }
-    const locales = LUGARES.filter(l => sinAcentos(l.nombre).includes(sinAcentos(val)));
+    const fijos = new Set(LUGARES.map(l => l.nombre));
+    const locales = leerRecientes().filter(r => !fijos.has(r.nombre)).map(r => ({ ...r, detalle: '🕘 Destino reciente' })).concat(LUGARES)
+      .filter(l => sinAcentos(l.nombre).includes(sinAcentos(val)));
     pintar(cont, locales, val.length >= 3 ? 'Buscando…' : '', elegir);
     if (val.length < 3) return;
     tempBusqueda = setTimeout(async () => {
@@ -838,6 +842,21 @@ async function recalcular() {
   dibujar(r.path, o, d);
 }
 
+/* ---------------- Destinos recientes (se guardan solo en este celular) ---------------- */
+const MAX_RECIENTES = 5;
+function leerRecientes() {
+  try {
+    const r = JSON.parse(localStorage.getItem('taxiPeroteRecientes') || '[]');
+    return Array.isArray(r) ? r.filter(x => x && typeof x.nombre === 'string' && isFinite(x.lat) && isFinite(x.lon)).slice(0, MAX_RECIENTES) : [];
+  } catch (e) { return []; }
+}
+function guardarReciente(d) {
+  const nuevo = { nombre: d.nombre, lat: d.lat, lon: d.lon };
+  const lista = [nuevo].concat(leerRecientes().filter(r => r.nombre !== d.nombre && distanciaRectaKm(r, d) > 0.05)).slice(0, MAX_RECIENTES);
+  try { localStorage.setItem('taxiPeroteRecientes', JSON.stringify(lista)); } catch (e) {}
+  pintarChips();
+}
+
 /* ---------------- WhatsApp ---------------- */
 const linkMapa = p => `https://www.google.com/maps?q=${p.lat.toFixed(6)},${p.lon.toFixed(6)}`;  // solo un enlace, no usa Google en la página
 function pedir() {
@@ -852,6 +871,7 @@ function pedir() {
     return;
   }
   try { localStorage.setItem('taxiPeroteDatos', JSON.stringify({ nombre, ref })); } catch (e) {}
+  if (d) guardarReciente(d);
   const lineas = ['Hola Central TaxiPerote, necesito un taxi por favor:', '🛡️ Servicio de taxi seguro (unidades monitoreadas)'];
   if (nombre) lineas.push(`🙋 Nombre: ${nombre}`);
   lineas.push(`📍 Recogida: ${o.nombre}`);
@@ -911,19 +931,24 @@ function configurarAsa() {
 }
 
 /* ---------------- Arranque ---------------- */
-function iniciar() {
-  const chips = $('chips');
-  LUGARES.forEach(l => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = l.chip; b.dataset.nombre = l.nombre;
+function pintarChips() {
+  const chips = $('chips'); chips.innerHTML = '';
+  const fijos = new Set(LUGARES.map(l => l.nombre));
+  const lista = leerRecientes().filter(r => !fijos.has(r.nombre)).map(r => ({ ...r, chip: '🕘 ' + r.nombre, reciente: true })).concat(LUGARES);
+  lista.forEach(l => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (l.reciente ? ' reciente' : '');
+    b.textContent = l.chip; b.dataset.nombre = l.nombre; b.title = l.nombre;
     b.addEventListener('click', () => fijarPunto('destino', { lat: l.lat, lon: l.lon, nombre: l.nombre }));
     chips.appendChild(b);
   });
+}
+function iniciar() {
+  pintarChips();
   configurarBusquedaPin();
   configurarAsa();
   $('filaOrigen').addEventListener('click', () => entrarPin('origen'));
   $('filaDestino').addEventListener('click', () => entrarPin('destino'));
   $('btnPedir').addEventListener('click', accionPrincipal);
-  $('btnSinDestino').addEventListener('click', pedir);
   $('btnCompartir').addEventListener('click', compartirViaje);
   $('btnConfirmar').addEventListener('click', confirmarPin);
   $('btnAtras').addEventListener('click', salirPin);
