@@ -1,4 +1,4 @@
-# TaxiPerote · Taxi rápido y seguro (Perote, Veracruz)
+# Taxi Seguro Perote · Taxi rápido y seguro (Perote, Veracruz)
 
 Web app para pedir taxi por WhatsApp con tarifa estimada. Sin claves ni costo: mapa OpenStreetMap, rutas OSRM y búsqueda Photon.
 
