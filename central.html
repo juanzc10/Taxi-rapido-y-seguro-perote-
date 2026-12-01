@@ -82,9 +82,30 @@ const $ = id => document.getElementById(id);
 const ESTADOS = { pendiente: 'Pendiente', asignado: 'Asignado', encamino: 'En camino', terminado: 'Terminado', cancelado: 'Cancelado' };
 const FILTROS = [['activos', 'Activos'], ['terminado', 'Terminados'], ['cancelado', 'Cancelados'], ['todos', 'Todos']];
 const norm = t => (t || '').trim().toLowerCase();
-let flota = [], fuera = new Set();   // se guarda en este aparato (no requiere cambios en Firebase)
-try { flota = JSON.parse(localStorage.getItem('taxiFlota') || '[]'); fuera = new Set(JSON.parse(localStorage.getItem('taxiFuera') || '[]')); } catch (e) {}
-const guardarFlota = () => { try { localStorage.setItem('taxiFlota', JSON.stringify(flota)); localStorage.setItem('taxiFuera', JSON.stringify([...fuera])); } catch (e) {} };
+let flota = [], fuera = new Set(), tels = {};   // se guarda en este aparato (no requiere cambios en Firebase)
+try { flota = JSON.parse(localStorage.getItem('taxiFlota') || '[]'); fuera = new Set(JSON.parse(localStorage.getItem('taxiFuera') || '[]')); tels = JSON.parse(localStorage.getItem('taxiTels') || '{}') || {}; } catch (e) {}
+const guardarFlota = () => { try { localStorage.setItem('taxiFlota', JSON.stringify(flota)); localStorage.setItem('taxiFuera', JSON.stringify([...fuera])); localStorage.setItem('taxiTels', JSON.stringify(tels)); } catch (e) {} };
+const limpiaTel = t => { const d = String(t || '').replace(/\D/g, ''); return d.length === 10 ? '52' + d : d.length >= 11 && d.length <= 15 ? d : ''; };
+function pedirTel(nombre) {
+  const v = prompt('WhatsApp de ' + nombre + ' (10 dígitos). Déjalo vacío para quitarlo:', (tels[norm(nombre)] || '').replace(/^52/, ''));
+  if (v === null) return false;
+  if (!v.trim()) { delete tels[norm(nombre)]; guardarFlota(); return true; }
+  const t = limpiaTel(v);
+  if (!t) { alert('Número no válido. Escribe 10 dígitos, por ejemplo 2821234567.'); return false; }
+  tels[norm(nombre)] = t; guardarFlota(); return true;
+}
+const linkMapa = (la, lo) => `https://www.google.com/maps?q=${Number(la).toFixed(6)},${Number(lo).toFixed(6)}`;
+function textoViaje(p) {
+  const l = ['🚖 Nuevo viaje TaxiPerote'];
+  if (p.nombre) l.push('🙋 Cliente: ' + p.nombre);
+  l.push('📍 Recogida: ' + (p.recogida || '—'));
+  if (typeof p.recogidaLat === 'number') l.push('   Mapa: ' + linkMapa(p.recogidaLat, p.recogidaLon));
+  if (p.referencia) l.push('🏠 Referencia: ' + p.referencia);
+  l.push('🏁 Destino: ' + (p.destino || 'Lo indica al subir'));
+  if (typeof p.destinoLat === 'number') l.push('   Mapa: ' + linkMapa(p.destinoLat, p.destinoLon));
+  l.push(p.tarifa ? '💰 Tarifa estimada: $' + p.tarifa + ' MXN' : '💰 Tarifa: por confirmar');
+  return l.join('\n');
+}
 let filtro = 'activos', pedidos = [], sonido = true, primera = true, conocidos = new Set(), f = null;
 
 if (!firebaseListo()) { $('vistaConfig').hidden = false; }
@@ -166,9 +187,11 @@ function pintarFlota() {
     if (estado !== 'ocupado') {
       const tg = document.createElement('button'); tg.title = estado === 'fuera' ? 'Poner en turno' : 'Sacar de turno'; tg.textContent = estado === 'fuera' ? '▶️' : '⏸️';
       tg.onclick = () => { if (fuera.has(norm(n))) fuera.delete(norm(n)); else fuera.add(norm(n)); guardarFlota(); pintar(); };
+      const tf = document.createElement('button'); tf.title = tels[norm(n)] ? 'WhatsApp: ' + tels[norm(n)] : 'Agregar WhatsApp'; tf.textContent = tels[norm(n)] ? '📞' : '➕📞';
+      tf.onclick = () => { if (pedirTel(n)) pintar(); };
       const x = document.createElement('button'); x.title = 'Quitar de la lista'; x.textContent = '✕';
       x.onclick = () => { if (confirm('¿Quitar a ' + n + ' de la lista?')) { flota = flota.filter(y => norm(y) !== norm(n)); fuera.delete(norm(n)); guardarFlota(); pintar(); } };
-      c.append(tg, x);
+      c.append(tg, tf, x);
     }
     cont.appendChild(c);
   });
@@ -205,6 +228,16 @@ function pintar() {
     ti.onchange = () => guardarTaxista(p, ti.value);
     ac.appendChild(ti);
     const btn = (txt, cls, est) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = txt; b.onclick = () => cambiar(p, est); ac.appendChild(b); };
+    if (['pendiente', 'asignado', 'encamino'].includes(p.estado) && norm(p.taxista)) {
+      const w = document.createElement('button'); w.className = 'btn v'; w.textContent = '📲 Avisar por WhatsApp';
+      w.onclick = () => {
+        if (!tels[norm(p.taxista)] && !pedirTel(p.taxista)) return;
+        const t = tels[norm(p.taxista)]; if (!t) return;
+        window.open('https://wa.me/' + t + '?text=' + encodeURIComponent(textoViaje(p)), '_blank', 'noopener');
+        pintar();
+      };
+      ac.appendChild(w);
+    }
     if (p.estado === 'pendiente') btn('Asignar', 'p', 'asignado');
     if (p.estado === 'asignado') btn('En camino', 'p', 'encamino');
     if (p.estado === 'encamino' || p.estado === 'asignado') btn('Terminar', 'v', 'terminado');
