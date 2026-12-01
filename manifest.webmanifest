@@ -1,6 +1,6 @@
 {
-  "name": "TaxiPerote · Taxi seguro",
-  "short_name": "TaxiPerote",
+  "name": "Taxi Seguro Perote",
+  "short_name": "Taxi Seguro",
   "description": "Pide tu taxi en Perote por WhatsApp con tarifa estimada.",
   "lang": "es-MX",
   "start_url": "./index.html",

@@ -8,12 +8,12 @@ La app envía por WhatsApp el pedido con una línea de pago que el bot puede lee
 
 ## Flujo en Brain Studio
 
-1. **Disparador:** mensaje entrante que contiene `Hola Central TaxiPerote`.
+1. **Disparador:** mensaje entrante que contiene `Hola Central Taxi Seguro Perote`.
 2. **Condición (contiene texto):** `💳 Pago: TARJETA` → rama tarjeta; si no, rama efectivo (avisar a la central).
 3. **Extraer monto:** variable `monto` = número tras `Tarifa estimada: $` (regex `Tarifa estimada: \$(\d+)`). Si dice "por confirmar", pedir al taxista el monto antes de cobrar.
 4. **Pedir correo** (Mercado Pago lo exige): guardar en `email_cliente`.
 5. **Nodo Mercado Pago:**
-   - Motivo de pago: `Viaje TaxiPerote`
+   - Motivo de pago: `Viaje Taxi Seguro Perote`
    - Monto gravable: `{{monto}}` · Monto exento: `0` · Moneda: MXN
    - Correo del comprador: `{{email_cliente}}`
    - Credenciales: Producción

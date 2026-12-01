@@ -1,5 +1,5 @@
 // Service worker: la app abre rápido y el mapa/Leaflet quedan en caché. Pedidos y búsquedas siempre van a internet.
-const V = 'taxiperote-v1', BASE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon.svg'];
+const V = 'taxiperote-v2', BASE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(BASE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

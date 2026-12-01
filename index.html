@@ -7,11 +7,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="description" content="Taxi seguro en Perote: unidades monitoreadas por la central. Pide por WhatsApp con tarifa estimada al momento.">
-<title>TaxiPerote · Taxi seguro en Perote</title>
+<title>Taxi Seguro Perote · Perote, Veracruz</title>
 <meta property="og:type" content="website">
-<meta property="og:title" content="TaxiPerote · Taxi seguro en Perote">
+<meta property="og:title" content="Taxi Seguro Perote · Perote, Veracruz">
 <meta property="og:description" content="Taxi seguro: unidades monitoreadas por la central. Pide por WhatsApp con tarifa estimada.">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Taxi Seguro">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin>
@@ -156,7 +157,7 @@ button{font:inherit;color:inherit}
   <div class="pin-cuerpo"><div class="pin-cabeza"><i></i></div><div class="pin-palo"></div></div>
 </div>
 
-<div class="marca" id="marca">🚖 TaxiPerote</div>
+<div class="marca" id="marca">🚖 Taxi Seguro Perote</div>
 <button type="button" class="btn-redondo atras" id="btnAtras" aria-label="Regresar" hidden>
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 5l-7 7 7 7"/></svg>
 </button>
@@ -432,7 +433,7 @@ function iniciarMapa() {
       + 'Búsqueda <a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a> · '
       + '<a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Corregir mapa</a>'
   }).addTo(mapa);
-  L.circleMarker([BASE.lat, BASE.lon], { radius: 7, color: '#FFD60A', fillColor: '#FFD60A', fillOpacity: .9 }).addTo(mapa).bindPopup('<b>Base TaxiPerote</b>');
+  L.circleMarker([BASE.lat, BASE.lon], { radius: 7, color: '#FFD60A', fillColor: '#FFD60A', fillOpacity: .9 }).addTo(mapa).bindPopup('<b>Base Taxi Seguro Perote</b>');
   mapa.on('click', e => alTocarMapa({ lat: e.latlng.lat, lon: e.latlng.lng }));
   mapa.on('movestart zoomstart', alEmpezarMover);
   mapa.on('moveend', alTerminarMover);
@@ -881,7 +882,7 @@ function pedir() {
   }
   try { localStorage.setItem('taxiPeroteDatos', JSON.stringify({ nombre, ref })); } catch (e) {}
   if (d) guardarReciente(d);
-  const lineas = ['Hola Central TaxiPerote, necesito un taxi por favor:', '🛡️ Servicio de taxi seguro (unidades monitoreadas)'];
+  const lineas = ['Hola Central Taxi Seguro Perote, necesito un taxi por favor:', '🛡️ Servicio de taxi seguro (unidades monitoreadas)'];
   const conTarjeta = formaPago === 'tarjeta';
   if (nombre) lineas.push(`🙋 Nombre: ${nombre}`);
   lineas.push(`📍 Recogida: ${o.nombre}`);
@@ -918,7 +919,7 @@ function compartirViaje() {
   const o = puntos.origen, d = puntos.destino;
   if (!o) { mostrarMensaje('Primero marca dónde te recogemos.', 'info'); return; }
   const nombre = $('nombre').value.trim();
-  const l = [`🚖 ${nombre ? nombre + ' va' : 'Voy'} en un TaxiPerote (taxi seguro, monitoreado por la central).`,
+  const l = [`🚖 ${nombre ? nombre + ' va' : 'Voy'} en un Taxi Seguro Perote (taxi seguro, monitoreado por la central).`,
              `📍 Recogida: ${o.nombre}`, `   ${linkMapa(o)}`,
              `🏁 Destino: ${d ? d.nombre : 'por indicar'}`];
   if (d) l.push(`   ${linkMapa(d)}`);
