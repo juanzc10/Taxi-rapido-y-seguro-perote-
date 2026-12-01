@@ -34,6 +34,16 @@ input{background:var(--card);border:1px solid var(--borde);border-radius:10px;pa
 .dato a{color:#8EC5FF}
 .acciones{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
 .acciones input{flex:1;min-width:140px}
+.flota{background:var(--card);border-radius:14px;padding:12px;margin-bottom:12px}
+.flota h2{font-size:1rem;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.flota h2 small{color:var(--txt2);font-weight:400}
+.taxis{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.taxi{display:flex;align-items:center;gap:6px;border-radius:20px;padding:6px 6px 6px 12px;background:#12301b;border:1px solid var(--verde);font-size:.92rem}
+.taxi.ocupado{background:#3a1d1b;border-color:var(--rojo)}
+.taxi.fuera{background:#2a2a2c;border-color:var(--borde);color:var(--txt2)}
+.taxi button{border:none;background:none;cursor:pointer;font-size:.95rem;padding:4px 6px;min-height:30px}
+.taxi .est{font-size:.75rem;color:var(--txt2)}
+.nuevo-taxi{display:flex;gap:8px}.nuevo-taxi input{flex:1}
 .vacio{color:var(--txt2);text-align:center;padding:40px 0}
 </style>
 </head>
@@ -55,6 +65,12 @@ input{background:var(--card);border:1px solid var(--borde);border-radius:10px;pa
     <div><small>Terminados hoy</small><b id="rTerm">0</b></div>
     <div><small>Cobrado hoy</small><b id="rTotal">$0</b></div>
   </div>
+  <div class="flota">
+    <h2>🚕 Taxistas <small id="flotaRes"></small></h2>
+    <div class="taxis" id="taxis"></div>
+    <form class="nuevo-taxi" id="formTaxi"><input id="nuevoTaxi" placeholder="Agregar taxista / unidad (ej. Juan, Unidad 5)" maxlength="60" autocomplete="off"><button class="btn p" type="submit">Agregar</button></form>
+    <datalist id="listaTaxis"></datalist>
+  </div>
   <div class="tabs" id="tabs"></div>
   <div id="lista"></div>
 </section>
@@ -65,6 +81,31 @@ import { firebaseListo } from './firebase-config.js';
 const $ = id => document.getElementById(id);
 const ESTADOS = { pendiente: 'Pendiente', asignado: 'Asignado', encamino: 'En camino', terminado: 'Terminado', cancelado: 'Cancelado' };
 const FILTROS = [['activos', 'Activos'], ['terminado', 'Terminados'], ['cancelado', 'Cancelados'], ['todos', 'Todos']];
+const norm = t => (t || '').trim().toLowerCase();
+let flota = [], fuera = new Set(), tels = {};   // se guarda en este aparato (no requiere cambios en Firebase)
+try { flota = JSON.parse(localStorage.getItem('taxiFlota') || '[]'); fuera = new Set(JSON.parse(localStorage.getItem('taxiFuera') || '[]')); tels = JSON.parse(localStorage.getItem('taxiTels') || '{}') || {}; } catch (e) {}
+const guardarFlota = () => { try { localStorage.setItem('taxiFlota', JSON.stringify(flota)); localStorage.setItem('taxiFuera', JSON.stringify([...fuera])); localStorage.setItem('taxiTels', JSON.stringify(tels)); } catch (e) {} };
+const limpiaTel = t => { const d = String(t || '').replace(/\D/g, ''); return d.length === 10 ? '52' + d : d.length >= 11 && d.length <= 15 ? d : ''; };
+function pedirTel(nombre) {
+  const v = prompt('WhatsApp de ' + nombre + ' (10 dígitos). Déjalo vacío para quitarlo:', (tels[norm(nombre)] || '').replace(/^52/, ''));
+  if (v === null) return false;
+  if (!v.trim()) { delete tels[norm(nombre)]; guardarFlota(); return true; }
+  const t = limpiaTel(v);
+  if (!t) { alert('Número no válido. Escribe 10 dígitos, por ejemplo 2821234567.'); return false; }
+  tels[norm(nombre)] = t; guardarFlota(); return true;
+}
+const linkMapa = (la, lo) => `https://www.google.com/maps?q=${Number(la).toFixed(6)},${Number(lo).toFixed(6)}`;
+function textoViaje(p) {
+  const l = ['🚖 Nuevo viaje TaxiPerote'];
+  if (p.nombre) l.push('🙋 Cliente: ' + p.nombre);
+  l.push('📍 Recogida: ' + (p.recogida || '—'));
+  if (typeof p.recogidaLat === 'number') l.push('   Mapa: ' + linkMapa(p.recogidaLat, p.recogidaLon));
+  if (p.referencia) l.push('🏠 Referencia: ' + p.referencia);
+  l.push('🏁 Destino: ' + (p.destino || 'Lo indica al subir'));
+  if (typeof p.destinoLat === 'number') l.push('   Mapa: ' + linkMapa(p.destinoLat, p.destinoLon));
+  l.push(p.tarifa ? '💰 Tarifa estimada: $' + p.tarifa + ' MXN' : '💰 Tarifa: por confirmar');
+  return l.join('\n');
+}
 let filtro = 'activos', pedidos = [], sonido = true, primera = true, conocidos = new Set(), f = null;
 
 if (!firebaseListo()) { $('vistaConfig').hidden = false; }
@@ -81,6 +122,12 @@ async function init() {
   $('btnSalir').onclick = () => signOut(f.auth);
   $('btnSonido').onclick = () => { sonido = !sonido; $('btnSonido').textContent = '🔔 Sonido: ' + (sonido ? 'sí' : 'no'); if (sonido) pitido(); };
   FILTROS.forEach(([k, t]) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = t; b.dataset.k = k; b.onclick = () => { filtro = k; pintar(); }; $('tabs').appendChild(b); });
+  $('formTaxi').onsubmit = e => {
+    e.preventDefault();
+    const n = $('nuevoTaxi').value.trim().slice(0, 60);
+    if (n && !flota.some(x => norm(x) === norm(n))) { flota.push(n); guardarFlota(); }
+    $('nuevoTaxi').value = ''; pintar();
+  };
   let baja = null;
   onAuthStateChanged(f.auth, u => {
     $('vistaLogin').hidden = !!u; $('vistaPanel').hidden = !u;
@@ -120,7 +167,43 @@ async function guardarTaxista(p, valor) {
   const { doc, updateDoc } = f.fs;
   try { await updateDoc(doc(f.db, 'pedidos', p.id), { taxista: valor.trim().slice(0, 60) }); } catch (e) {}
 }
+function pintarFlota() {
+  const activos = pedidos.filter(p => ['pendiente', 'asignado', 'encamino'].includes(p.estado) && norm(p.taxista));
+  // Taxistas que aparecen en pedidos activos pero no están en la lista se agregan solos.
+  activos.forEach(p => { if (!flota.some(x => norm(x) === norm(p.taxista))) { flota.push(p.taxista.trim()); guardarFlota(); } });
+  const cont = $('taxis'); cont.innerHTML = '';
+  let libres = 0, ocup = 0;
+  const orden = [...flota].sort((a, b) => a.localeCompare(b, 'es'));
+  orden.forEach(n => {
+    const mios = activos.filter(p => norm(p.taxista) === norm(n));
+    const estado = fuera.has(norm(n)) && !mios.length ? 'fuera' : mios.length ? 'ocupado' : 'libre';
+    if (estado === 'libre') libres++; else if (estado === 'ocupado') ocup++;
+    const c = document.createElement('div'); c.className = 'taxi ' + estado;
+    const t = document.createElement('span');
+    t.textContent = (estado === 'libre' ? '🟢 ' : estado === 'ocupado' ? '🔴 ' : '⚪ ') + n;
+    const e = document.createElement('span'); e.className = 'est';
+    e.textContent = estado === 'libre' ? 'libre' : estado === 'ocupado' ? ('con ' + (mios[0].nombre || 'cliente')) : 'fuera de turno';
+    c.append(t, e);
+    if (estado !== 'ocupado') {
+      const tg = document.createElement('button'); tg.title = estado === 'fuera' ? 'Poner en turno' : 'Sacar de turno'; tg.textContent = estado === 'fuera' ? '▶️' : '⏸️';
+      tg.onclick = () => { if (fuera.has(norm(n))) fuera.delete(norm(n)); else fuera.add(norm(n)); guardarFlota(); pintar(); };
+      const tf = document.createElement('button'); tf.title = tels[norm(n)] ? 'WhatsApp: ' + tels[norm(n)] : 'Agregar WhatsApp'; tf.textContent = tels[norm(n)] ? '📞' : '➕📞';
+      tf.onclick = () => { if (pedirTel(n)) pintar(); };
+      const x = document.createElement('button'); x.title = 'Quitar de la lista'; x.textContent = '✕';
+      x.onclick = () => { if (confirm('¿Quitar a ' + n + ' de la lista?')) { flota = flota.filter(y => norm(y) !== norm(n)); fuera.delete(norm(n)); guardarFlota(); pintar(); } };
+      c.append(tg, tf, x);
+    }
+    cont.appendChild(c);
+  });
+  if (!flota.length) { const v = document.createElement('div'); v.className = 'est'; v.style.color = 'var(--txt2)'; v.textContent = 'Agrega a tus taxistas para ver quién está libre.'; cont.appendChild(v); }
+  $('flotaRes').textContent = flota.length ? `${libres} libres · ${ocup} ocupados` : '';
+  // Sugerencias al asignar: primero los libres.
+  const dl = $('listaTaxis'); dl.innerHTML = '';
+  orden.filter(n => !fuera.has(norm(n)) && !activos.some(p => norm(p.taxista) === norm(n))).concat(orden.filter(n => fuera.has(norm(n)) || activos.some(p => norm(p.taxista) === norm(n))))
+    .forEach(n => { const o = document.createElement('option'); o.value = n; dl.appendChild(o); });
+}
 function pintar() {
+  pintarFlota();
   document.querySelectorAll('#tabs .btn').forEach(b => b.classList.toggle('act', b.dataset.k === filtro));
   $('rPend').textContent = pedidos.filter(p => p.estado === 'pendiente').length;
   const term = pedidos.filter(p => p.estado === 'terminado' && hoy(p.creado));
@@ -141,10 +224,20 @@ function pintar() {
     if (p.referencia) dato(c, 'REFERENCIA', p.referencia);
     dato(c, 'DESTINO', p.destino, p.destinoLat, p.destinoLon);
     const ac = document.createElement('div'); ac.className = 'acciones';
-    const ti = document.createElement('input'); ti.placeholder = 'Taxista / unidad'; ti.value = p.taxista || ''; ti.maxLength = 60;
+    const ti = document.createElement('input'); ti.placeholder = 'Taxista / unidad'; ti.value = p.taxista || ''; ti.maxLength = 60; ti.setAttribute('list', 'listaTaxis');
     ti.onchange = () => guardarTaxista(p, ti.value);
     ac.appendChild(ti);
     const btn = (txt, cls, est) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = txt; b.onclick = () => cambiar(p, est); ac.appendChild(b); };
+    if (['pendiente', 'asignado', 'encamino'].includes(p.estado) && norm(p.taxista)) {
+      const w = document.createElement('button'); w.className = 'btn v'; w.textContent = '📲 Avisar por WhatsApp';
+      w.onclick = () => {
+        if (!tels[norm(p.taxista)] && !pedirTel(p.taxista)) return;
+        const t = tels[norm(p.taxista)]; if (!t) return;
+        window.open('https://wa.me/' + t + '?text=' + encodeURIComponent(textoViaje(p)), '_blank', 'noopener');
+        pintar();
+      };
+      ac.appendChild(w);
+    }
     if (p.estado === 'pendiente') btn('Asignar', 'p', 'asignado');
     if (p.estado === 'asignado') btn('En camino', 'p', 'encamino');
     if (p.estado === 'encamino' || p.estado === 'asignado') btn('Terminar', 'v', 'terminado');
