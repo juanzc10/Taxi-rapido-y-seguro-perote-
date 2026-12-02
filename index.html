@@ -275,8 +275,15 @@ const LUGARES = [
 ];
 
 /* ---------------- Tarifa (funciones puras) ---------------- */
+function horaPerote(f) {   // hora de Perote (centro de México), aunque el celular tenga otra zona horaria
+  try {
+    const h = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Mexico_City', hour: 'numeric', hourCycle: 'h23' }).format(f));
+    if (h >= 0 && h < 24) return h;
+  } catch (e) {}
+  return f.getHours();
+}
 function esHorarioNocturno(f) {
-  const h = f.getHours(), i = TARIFA.HORA_INICIO_NOCHE, n = TARIFA.HORA_FIN_NOCHE;
+  const h = horaPerote(f), i = TARIFA.HORA_INICIO_NOCHE, n = TARIFA.HORA_FIN_NOCHE;
   return i > n ? (h >= i || h < n) : (h >= i && h < n);
 }
 function calcularTarifaKm(kmViaje, kmIda, kmRegreso, fecha, minViaje = 0) {
@@ -287,7 +294,9 @@ function calcularTarifaKm(kmViaje, kmIda, kmRegreso, fecha, minViaje = 0) {
   let total = TARIFA.BANDERAZO + kmViaje * TARIFA.PRECIO_KM + minViaje * TARIFA.PRECIO_MIN + vacio * TARIFA.PRECIO_KM_VACIO;
   const nocturno = !!fecha && TARIFA.RECARGO_NOCTURNO > 0 && esHorarioNocturno(fecha);
   if (nocturno) total *= 1 + TARIFA.RECARGO_NOCTURNO;
-  total = Math.round(Math.max(TARIFA.MINIMO, total) / TARIFA.REDONDEO) * TARIFA.REDONDEO;
+  const red = TARIFA.REDONDEO > 0 ? TARIFA.REDONDEO : 1;
+  // El mínimo se aplica después de redondear, para que el redondeo nunca deje el viaje por debajo de él.
+  total = Math.round(Math.max(TARIFA.MINIMO, Math.round(total / red) * red));
   return { total, nocturno, kmVacio: vacio };
 }
 function distanciaRectaKm(a, b) {
@@ -530,6 +539,7 @@ function pintarBoton() {
   else if (!puntos.destino) b.textContent = 'Elegir destino';
   else {
     b.classList.add('wa');
+    if (window.precargarFirebase) window.precargarFirebase();   // así el pedido se registra a tiempo en la central
     b.textContent = cotizacion ? `💬 Pedir taxi · ${cotizacion.aproximado && $('precio').classList.contains('calc') ? '≈ ' : ''}$${cotizacion.total}` : '💬 Pedir taxi';
   }
 }
@@ -769,6 +779,7 @@ function vigilarGPS() {   // mantiene el punto azul al día (no cambia la recogi
     pintarPuntoAzul({ lat: c.latitude, lon: c.longitude, precision: c.accuracy });
   }, () => {}, { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 });
 }
+let gpsTrabado = null;
 function pedirGPS(automatico, precisionAlta = true) {
   const btn = $('btnGps');
   if (!navigator.geolocation || !window.isSecureContext) {
@@ -777,9 +788,13 @@ function pedirGPS(automatico, precisionAlta = true) {
     return;
   }
   btn.disabled = true; btn.classList.add('buscando');
+  // Safari (iPhone) no llama a ninguna función si el cliente ignora la pregunta de permiso: no dejes el botón trabado.
+  clearTimeout(gpsTrabado);
+  gpsTrabado = setTimeout(() => { btn.disabled = false; btn.classList.remove('buscando'); }, 25000);
   if (!puntos.origen) { estadoGPS = 'buscando'; pintarFilas(); }
   if (!automatico) mostrarMensaje('Buscando tu ubicación… si el celular pregunta, toca "Permitir".', 'info');
   navigator.geolocation.getCurrentPosition(pos => {
+    clearTimeout(gpsTrabado);
     btn.disabled = false; btn.classList.remove('buscando');
     estadoGPS = 'ok';
     const p = { lat: pos.coords.latitude, lon: pos.coords.longitude };
@@ -794,6 +809,7 @@ function pedirGPS(automatico, precisionAlta = true) {
   }, err => {
     // Si la señal precisa no llega (bajo techo), reintenta con la ubicación aproximada por red.
     if (precisionAlta && err.code !== 1) { pedirGPS(automatico, false); return; }
+    clearTimeout(gpsTrabado);
     btn.disabled = false; btn.classList.remove('buscando');
     estadoGPS = 'falló'; pintarFilas();
     const m = { 1: avisoPermisoGPS(),
@@ -869,10 +885,13 @@ function guardarReciente(d) {
 
 /* ---------------- WhatsApp ---------------- */
 const linkMapa = p => `https://www.google.com/maps?q=${p.lat.toFixed(6)},${p.lon.toFixed(6)}`;  // solo un enlace, no usa Google en la página
+let enviando = false;   // evita pedidos dobles si el cliente toca dos veces el botón
 function pedir() {
+  if (enviando) return;
   const o = puntos.origen, d = puntos.destino;
   if (!o) { mostrarMensaje('Primero marca dónde te recogemos.', 'info'); entrarPin('origen'); return; }
-  const nombre = $('nombre').value.trim(), ref = $('referencia').value.trim();
+  // Mismos límites que los campos (y que firestore.rules); lo guardado en el celular no respeta maxlength.
+  const nombre = $('nombre').value.trim().slice(0, 60), ref = $('referencia').value.trim().slice(0, 120);
   if (!nombre) {
     mostrarMensaje('Escribe tu nombre para pedir el taxi.');
     $('hoja').classList.add('expandida');
@@ -897,11 +916,12 @@ function pedir() {
   lineas.push(conTarjeta ? '💳 Pago: TARJETA (Mercado Pago) - enviar botón de pago' : '💵 Pago: Efectivo');
   const url = `https://wa.me/${NUMERO_WHATSAPP}?text=${encodeURIComponent(lineas.join('\n'))}`;
   // Registra el pedido en la central (si Firebase está configurado); nunca retrasa más de 2 s.
-  const datos = { recogida: o.nombre, recogidaLat: o.lat, recogidaLon: o.lon, destino: d ? d.nombre : 'Lo indica al subir' };
+  const datos = { recogida: String(o.nombre).slice(0, 250), recogidaLat: o.lat, recogidaLon: o.lon, destino: d ? String(d.nombre).slice(0, 250) : 'Lo indica al subir' };
   if (nombre) datos.nombre = nombre; if (ref) datos.referencia = ref;
   if (d) { datos.destinoLat = d.lat; datos.destinoLon = d.lon; }
   if (cotizacion && d) datos.tarifa = cotizacion.total;
   const registro = window.registrarPedido ? window.registrarPedido(datos).catch(() => {}) : Promise.resolve();
+  enviando = true; setTimeout(() => { enviando = false; }, 4000);
   Promise.race([registro, esperar(2000)]).then(() => { location.href = url; });
 }
 // Forma de pago: efectivo o tarjeta (el bot de Jelou envía el botón de Mercado Pago por WhatsApp).
@@ -992,6 +1012,7 @@ function iniciar() {
   acomodarPin();
   if (!(window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function')) escucharBrujula();
   pedirGPS(true);
+  if (navigator.onLine === false) mostrarMensaje('Sin internet. Puedes pedir por WhatsApp cuando vuelva la señal.');
   window.addEventListener('offline', () => mostrarMensaje('Sin internet. Puedes pedir por WhatsApp cuando vuelva la señal.'));
   window.addEventListener('online', () => { mostrarMensaje(''); recalcular(); });
 }
@@ -1000,8 +1021,10 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
 <script type="module">
-import { registrarPedido } from './firebase-lib.js';
+import { registrarPedido, fb } from './firebase-lib.js';
 window.registrarPedido = registrarPedido;
+// Carga Firebase antes de que el cliente toque "Pedir taxi" (si no, los 2 s de espera no alcanzan para registrarlo).
+window.precargarFirebase = () => { fb().catch(() => {}); };
 </script>
 </body>
 </html>
