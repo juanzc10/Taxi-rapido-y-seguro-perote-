@@ -4,20 +4,80 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#1C1C1E">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-192.png">
-<meta name="description" content="Taxi seguro en Perote: unidades monitoreadas por la central. Pide por WhatsApp con tarifa estimada al momento.">
-<title>Taxi Seguro Perote · Perote, Veracruz</title>
+<title>Taxi en Perote, Veracruz | Taxi Seguro Perote</title>
+<meta name="description" content="Taxi en Perote, Veracruz: pide tu taxi seguro por WhatsApp con tarifa estimada al momento. Unidades monitoreadas por la central, en Perote y alrededores.">
+<link rel="canonical" href="https://taxiperote.com.mx/">
+<meta name="geo.region" content="MX-VER">
+<meta name="geo.placename" content="Perote, Veracruz">
+<meta name="geo.position" content="19.5694;-97.2472">
+<meta name="ICBM" content="19.5694, -97.2472">
+<!-- Open Graph / Twitter (vista previa al compartir en WhatsApp, Facebook, etc.) -->
 <meta property="og:type" content="website">
-<meta property="og:title" content="Taxi Seguro Perote · Perote, Veracruz">
-<meta property="og:description" content="Taxi seguro: unidades monitoreadas por la central. Pide por WhatsApp con tarifa estimada.">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Taxi Seguro">
+<meta property="og:locale" content="es_MX">
+<meta property="og:site_name" content="Taxi Seguro Perote">
+<meta property="og:url" content="https://taxiperote.com.mx/">
+<meta property="og:title" content="Taxi en Perote, Veracruz · Taxi Seguro Perote">
+<meta property="og:description" content="Pide tu taxi en Perote por WhatsApp con tarifa estimada. Unidades monitoreadas por la central.">
+<meta property="og:image" content="https://taxiperote.com.mx/icon-512.png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta property="og:image:alt" content="Logo de Taxi Seguro Perote">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Taxi en Perote, Veracruz · Taxi Seguro Perote">
+<meta name="twitter:description" content="Pide tu taxi en Perote por WhatsApp con tarifa estimada. Unidades monitoreadas por la central.">
+<meta name="twitter:image" content="https://taxiperote.com.mx/icon-512.png">
+<!-- PWA -->
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Taxi Seguro">
+<!-- Datos estructurados para Google (negocio local) -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TaxiService",
+  "@id": "https://taxiperote.com.mx/#negocio",
+  "name": "Taxi Seguro Perote",
+  "description": "Servicio de taxi seguro en Perote, Veracruz. Pide por WhatsApp con tarifa estimada; unidades monitoreadas por la central.",
+  "url": "https://taxiperote.com.mx/",
+  "image": "https://taxiperote.com.mx/icon-512.png",
+  "logo": "https://taxiperote.com.mx/icon-512.png",
+  "telephone": "+52 282 107 3249",
+  "areaServed": {
+    "@type": "City",
+    "name": "Perote",
+    "containedInPlace": { "@type": "State", "name": "Veracruz", "containedInPlace": { "@type": "Country", "name": "México" } }
+  },
+  "provider": {
+    "@type": "LocalBusiness",
+    "name": "Taxi Seguro Perote",
+    "url": "https://taxiperote.com.mx/",
+    "telephone": "+52 282 107 3249",
+    "image": "https://taxiperote.com.mx/icon-512.png",
+    "address": { "@type": "PostalAddress", "addressLocality": "Perote", "addressRegion": "Veracruz", "addressCountry": "MX" },
+    "geo": { "@type": "GeoCoordinates", "latitude": 19.5694, "longitude": -97.2472 }
+  }
+}
+</script>
+<!-- Conexiones anticipadas: Leaflet (unpkg, CORS), mosaicos del mapa (imágenes sin CORS), rutas y búsqueda (fetch CORS) -->
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
-<link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin>
-<link rel="preconnect" href="https://photon.komoot.io" crossorigin>
+<link rel="preconnect" href="https://tile.openstreetmap.org">
 <link rel="preconnect" href="https://routing.openstreetmap.de" crossorigin>
+<link rel="preconnect" href="https://photon.komoot.io" crossorigin>
+<link rel="dns-prefetch" href="https://unpkg.com">
+<link rel="dns-prefetch" href="https://tile.openstreetmap.org">
+<link rel="dns-prefetch" href="https://routing.openstreetmap.de">
+<link rel="dns-prefetch" href="https://photon.komoot.io">
+<!-- Solo se usan de respaldo o al confirmar un pedido: basta resolver el DNS -->
+<link rel="dns-prefetch" href="https://router.project-osrm.org">
+<link rel="dns-prefetch" href="https://nominatim.openstreetmap.org">
+<link rel="dns-prefetch" href="https://www.gstatic.com">
+<link rel="dns-prefetch" href="https://firestore.googleapis.com">
+<link rel="modulepreload" href="firebase-lib.js">
+<link rel="modulepreload" href="firebase-config.js">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <style>
