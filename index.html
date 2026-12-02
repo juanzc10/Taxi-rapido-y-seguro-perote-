@@ -4,20 +4,80 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#1C1C1E">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-192.png">
-<meta name="description" content="Taxi seguro en Perote: unidades monitoreadas por la central. Pide por WhatsApp con tarifa estimada al momento.">
-<title>Taxi Seguro Perote · Perote, Veracruz</title>
+<title>Taxi en Perote, Veracruz | Taxi Seguro Perote</title>
+<meta name="description" content="Taxi en Perote, Veracruz: pide tu taxi seguro por WhatsApp con tarifa estimada al momento. Unidades monitoreadas por la central, en Perote y alrededores.">
+<link rel="canonical" href="https://taxiperote.com.mx/">
+<meta name="geo.region" content="MX-VER">
+<meta name="geo.placename" content="Perote, Veracruz">
+<meta name="geo.position" content="19.5694;-97.2472">
+<meta name="ICBM" content="19.5694, -97.2472">
+<!-- Open Graph / Twitter (vista previa al compartir en WhatsApp, Facebook, etc.) -->
 <meta property="og:type" content="website">
-<meta property="og:title" content="Taxi Seguro Perote · Perote, Veracruz">
-<meta property="og:description" content="Taxi seguro: unidades monitoreadas por la central. Pide por WhatsApp con tarifa estimada.">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Taxi Seguro">
+<meta property="og:locale" content="es_MX">
+<meta property="og:site_name" content="Taxi Seguro Perote">
+<meta property="og:url" content="https://taxiperote.com.mx/">
+<meta property="og:title" content="Taxi en Perote, Veracruz · Taxi Seguro Perote">
+<meta property="og:description" content="Pide tu taxi en Perote por WhatsApp con tarifa estimada. Unidades monitoreadas por la central.">
+<meta property="og:image" content="https://taxiperote.com.mx/icon-512.png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta property="og:image:alt" content="Logo de Taxi Seguro Perote">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Taxi en Perote, Veracruz · Taxi Seguro Perote">
+<meta name="twitter:description" content="Pide tu taxi en Perote por WhatsApp con tarifa estimada. Unidades monitoreadas por la central.">
+<meta name="twitter:image" content="https://taxiperote.com.mx/icon-512.png">
+<!-- PWA -->
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Taxi Seguro">
+<!-- Datos estructurados para Google (negocio local) -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TaxiService",
+  "@id": "https://taxiperote.com.mx/#negocio",
+  "name": "Taxi Seguro Perote",
+  "description": "Servicio de taxi seguro en Perote, Veracruz. Pide por WhatsApp con tarifa estimada; unidades monitoreadas por la central.",
+  "url": "https://taxiperote.com.mx/",
+  "image": "https://taxiperote.com.mx/icon-512.png",
+  "logo": "https://taxiperote.com.mx/icon-512.png",
+  "telephone": "+52 282 107 3249",
+  "areaServed": {
+    "@type": "City",
+    "name": "Perote",
+    "containedInPlace": { "@type": "State", "name": "Veracruz", "containedInPlace": { "@type": "Country", "name": "México" } }
+  },
+  "provider": {
+    "@type": "LocalBusiness",
+    "name": "Taxi Seguro Perote",
+    "url": "https://taxiperote.com.mx/",
+    "telephone": "+52 282 107 3249",
+    "image": "https://taxiperote.com.mx/icon-512.png",
+    "address": { "@type": "PostalAddress", "addressLocality": "Perote", "addressRegion": "Veracruz", "addressCountry": "MX" },
+    "geo": { "@type": "GeoCoordinates", "latitude": 19.5694, "longitude": -97.2472 }
+  }
+}
+</script>
+<!-- Conexiones anticipadas: Leaflet (unpkg, CORS), mosaicos del mapa (imágenes sin CORS), rutas y búsqueda (fetch CORS) -->
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
-<link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin>
-<link rel="preconnect" href="https://photon.komoot.io" crossorigin>
+<link rel="preconnect" href="https://tile.openstreetmap.org">
 <link rel="preconnect" href="https://routing.openstreetmap.de" crossorigin>
+<link rel="preconnect" href="https://photon.komoot.io" crossorigin>
+<link rel="dns-prefetch" href="https://unpkg.com">
+<link rel="dns-prefetch" href="https://tile.openstreetmap.org">
+<link rel="dns-prefetch" href="https://routing.openstreetmap.de">
+<link rel="dns-prefetch" href="https://photon.komoot.io">
+<!-- Solo se usan de respaldo o al confirmar un pedido: basta resolver el DNS -->
+<link rel="dns-prefetch" href="https://router.project-osrm.org">
+<link rel="dns-prefetch" href="https://nominatim.openstreetmap.org">
+<link rel="dns-prefetch" href="https://www.gstatic.com">
+<link rel="dns-prefetch" href="https://firestore.googleapis.com">
+<link rel="modulepreload" href="firebase-lib.js">
+<link rel="modulepreload" href="firebase-config.js">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <style>
@@ -275,8 +335,15 @@ const LUGARES = [
 ];
 
 /* ---------------- Tarifa (funciones puras) ---------------- */
+function horaPerote(f) {   // hora de Perote (centro de México), aunque el celular tenga otra zona horaria
+  try {
+    const h = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Mexico_City', hour: 'numeric', hourCycle: 'h23' }).format(f));
+    if (h >= 0 && h < 24) return h;
+  } catch (e) {}
+  return f.getHours();
+}
 function esHorarioNocturno(f) {
-  const h = f.getHours(), i = TARIFA.HORA_INICIO_NOCHE, n = TARIFA.HORA_FIN_NOCHE;
+  const h = horaPerote(f), i = TARIFA.HORA_INICIO_NOCHE, n = TARIFA.HORA_FIN_NOCHE;
   return i > n ? (h >= i || h < n) : (h >= i && h < n);
 }
 function calcularTarifaKm(kmViaje, kmIda, kmRegreso, fecha, minViaje = 0) {
@@ -287,7 +354,9 @@ function calcularTarifaKm(kmViaje, kmIda, kmRegreso, fecha, minViaje = 0) {
   let total = TARIFA.BANDERAZO + kmViaje * TARIFA.PRECIO_KM + minViaje * TARIFA.PRECIO_MIN + vacio * TARIFA.PRECIO_KM_VACIO;
   const nocturno = !!fecha && TARIFA.RECARGO_NOCTURNO > 0 && esHorarioNocturno(fecha);
   if (nocturno) total *= 1 + TARIFA.RECARGO_NOCTURNO;
-  total = Math.round(Math.max(TARIFA.MINIMO, total) / TARIFA.REDONDEO) * TARIFA.REDONDEO;
+  const red = TARIFA.REDONDEO > 0 ? TARIFA.REDONDEO : 1;
+  // El mínimo se aplica después de redondear, para que el redondeo nunca deje el viaje por debajo de él.
+  total = Math.round(Math.max(TARIFA.MINIMO, Math.round(total / red) * red));
   return { total, nocturno, kmVacio: vacio };
 }
 function distanciaRectaKm(a, b) {
@@ -530,6 +599,7 @@ function pintarBoton() {
   else if (!puntos.destino) b.textContent = 'Elegir destino';
   else {
     b.classList.add('wa');
+    if (window.precargarFirebase) window.precargarFirebase();   // así el pedido se registra a tiempo en la central
     b.textContent = cotizacion ? `💬 Pedir taxi · ${cotizacion.aproximado && $('precio').classList.contains('calc') ? '≈ ' : ''}$${cotizacion.total}` : '💬 Pedir taxi';
   }
 }
@@ -769,6 +839,7 @@ function vigilarGPS() {   // mantiene el punto azul al día (no cambia la recogi
     pintarPuntoAzul({ lat: c.latitude, lon: c.longitude, precision: c.accuracy });
   }, () => {}, { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 });
 }
+let gpsTrabado = null;
 function pedirGPS(automatico, precisionAlta = true) {
   const btn = $('btnGps');
   if (!navigator.geolocation || !window.isSecureContext) {
@@ -777,9 +848,13 @@ function pedirGPS(automatico, precisionAlta = true) {
     return;
   }
   btn.disabled = true; btn.classList.add('buscando');
+  // Safari (iPhone) no llama a ninguna función si el cliente ignora la pregunta de permiso: no dejes el botón trabado.
+  clearTimeout(gpsTrabado);
+  gpsTrabado = setTimeout(() => { btn.disabled = false; btn.classList.remove('buscando'); }, 25000);
   if (!puntos.origen) { estadoGPS = 'buscando'; pintarFilas(); }
   if (!automatico) mostrarMensaje('Buscando tu ubicación… si el celular pregunta, toca "Permitir".', 'info');
   navigator.geolocation.getCurrentPosition(pos => {
+    clearTimeout(gpsTrabado);
     btn.disabled = false; btn.classList.remove('buscando');
     estadoGPS = 'ok';
     const p = { lat: pos.coords.latitude, lon: pos.coords.longitude };
@@ -794,6 +869,7 @@ function pedirGPS(automatico, precisionAlta = true) {
   }, err => {
     // Si la señal precisa no llega (bajo techo), reintenta con la ubicación aproximada por red.
     if (precisionAlta && err.code !== 1) { pedirGPS(automatico, false); return; }
+    clearTimeout(gpsTrabado);
     btn.disabled = false; btn.classList.remove('buscando');
     estadoGPS = 'falló'; pintarFilas();
     const m = { 1: avisoPermisoGPS(),
@@ -869,10 +945,13 @@ function guardarReciente(d) {
 
 /* ---------------- WhatsApp ---------------- */
 const linkMapa = p => `https://www.google.com/maps?q=${p.lat.toFixed(6)},${p.lon.toFixed(6)}`;  // solo un enlace, no usa Google en la página
+let enviando = false;   // evita pedidos dobles si el cliente toca dos veces el botón
 function pedir() {
+  if (enviando) return;
   const o = puntos.origen, d = puntos.destino;
   if (!o) { mostrarMensaje('Primero marca dónde te recogemos.', 'info'); entrarPin('origen'); return; }
-  const nombre = $('nombre').value.trim(), ref = $('referencia').value.trim();
+  // Mismos límites que los campos (y que firestore.rules); lo guardado en el celular no respeta maxlength.
+  const nombre = $('nombre').value.trim().slice(0, 60), ref = $('referencia').value.trim().slice(0, 120);
   if (!nombre) {
     mostrarMensaje('Escribe tu nombre para pedir el taxi.');
     $('hoja').classList.add('expandida');
@@ -897,11 +976,12 @@ function pedir() {
   lineas.push(conTarjeta ? '💳 Pago: TARJETA (Mercado Pago) - enviar botón de pago' : '💵 Pago: Efectivo');
   const url = `https://wa.me/${NUMERO_WHATSAPP}?text=${encodeURIComponent(lineas.join('\n'))}`;
   // Registra el pedido en la central (si Firebase está configurado); nunca retrasa más de 2 s.
-  const datos = { recogida: o.nombre, recogidaLat: o.lat, recogidaLon: o.lon, destino: d ? d.nombre : 'Lo indica al subir' };
+  const datos = { recogida: String(o.nombre).slice(0, 250), recogidaLat: o.lat, recogidaLon: o.lon, destino: d ? String(d.nombre).slice(0, 250) : 'Lo indica al subir' };
   if (nombre) datos.nombre = nombre; if (ref) datos.referencia = ref;
   if (d) { datos.destinoLat = d.lat; datos.destinoLon = d.lon; }
   if (cotizacion && d) datos.tarifa = cotizacion.total;
   const registro = window.registrarPedido ? window.registrarPedido(datos).catch(() => {}) : Promise.resolve();
+  enviando = true; setTimeout(() => { enviando = false; }, 4000);
   Promise.race([registro, esperar(2000)]).then(() => { location.href = url; });
 }
 // Forma de pago: efectivo o tarjeta (el bot de Jelou envía el botón de Mercado Pago por WhatsApp).
@@ -992,6 +1072,7 @@ function iniciar() {
   acomodarPin();
   if (!(window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function')) escucharBrujula();
   pedirGPS(true);
+  if (navigator.onLine === false) mostrarMensaje('Sin internet. Puedes pedir por WhatsApp cuando vuelva la señal.');
   window.addEventListener('offline', () => mostrarMensaje('Sin internet. Puedes pedir por WhatsApp cuando vuelva la señal.'));
   window.addEventListener('online', () => { mostrarMensaje(''); recalcular(); });
 }
@@ -1000,8 +1081,10 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
 <script type="module">
-import { registrarPedido } from './firebase-lib.js';
+import { registrarPedido, fb } from './firebase-lib.js';
 window.registrarPedido = registrarPedido;
+// Carga Firebase antes de que el cliente toque "Pedir taxi" (si no, los 2 s de espera no alcanzan para registrarlo).
+window.precargarFirebase = () => { fb().catch(() => {}); };
 </script>
 </body>
 </html>

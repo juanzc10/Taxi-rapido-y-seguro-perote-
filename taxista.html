@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1C1C1E">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Taxista · Taxi Seguro Perote</title>
+<style>
+:root{--bg:#1C1C1E;--card:#2C2C2E;--borde:#38383A;--txt:#fff;--txt2:#8E8E93;--verde:#34C759;--azul:#0A84FF;--rojo:#FF453A;--amar:#FFD60A;--mor:#BF5AF2}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+body{background:var(--bg);color:var(--txt);padding:12px 16px calc(16px + env(safe-area-inset-bottom));max-width:600px;margin:0 auto}
+[hidden]{display:none!important}
+h1{font-size:1.2rem}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+button{font:inherit;color:inherit}
+.btn{border:none;border-radius:12px;padding:12px 14px;background:#3A3A3C;cursor:pointer;min-height:48px;font-weight:600;text-decoration:none;color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center}
+.btn.p{background:var(--azul)}.btn.v{background:var(--verde);color:#000}.btn.m{background:var(--mor)}.btn.chico{min-height:38px;padding:8px 12px;font-weight:400}
+.btn:disabled{opacity:.5;cursor:default}
+.login{max-width:340px;margin:60px auto;display:flex;flex-direction:column;gap:12px;text-align:center}
+.login p{color:var(--txt2);line-height:1.4}
+.aviso{background:#3A1E1C;color:#FFC9C5;border-radius:12px;padding:14px;margin:12px 0;line-height:1.4}
+.ficha{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}
+.ficha .quien{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ficha b{font-size:1.15rem}.ficha small{color:var(--txt2)}
+.turno{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.turno .btn{background:#3A3A3C;border:2px solid transparent}
+.turno .btn.act.libre{background:#12301b;border-color:var(--verde)}
+.turno .btn.act.fuera{background:#2a2a2c;border-color:var(--txt2)}
+.estado{margin-top:10px;font-size:.95rem}
+.pedido{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;border-left:5px solid var(--amar)}
+.pedido.asignado{border-color:var(--azul)}.pedido.encamino{border-color:var(--mor)}
+.pedido.nuevo{animation:pulso 1s 3}
+@keyframes pulso{50%{background:#4a4420}}
+.fila{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.hora{color:var(--txt2);font-size:.85rem}.tarifa{color:var(--verde);font-weight:700;font-size:1.3rem}
+.dato{margin-top:10px;line-height:1.35;font-size:1.05rem}.dato small{color:var(--txt2);display:block;font-size:.72rem;letter-spacing:.03em}
+.nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.acciones{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.vacio{color:var(--txt2);text-align:center;padding:40px 0;line-height:1.5}
+</style>
+</head>
+<body>
+<section id="vistaConfig" class="aviso" hidden>
+  Falta configurar Firebase. Pega los datos del proyecto en <b>firebase-config.js</b> (pasos en el README).
+</section>
+
+<section id="vistaLogin" class="login" hidden>
+  <h1>🚕 Taxista · Taxi Seguro Perote</h1>
+  <p>Entra con la cuenta de Google que registraste con la central para ver tus viajes.</p>
+  <button class="btn p" id="btnEntrar">Entrar con Google</button>
+  <p id="errLogin" style="color:#FFC9C5;font-size:.9rem"></p>
+</section>
+
+<section id="vistaSinRegistro" class="login" hidden>
+  <h1>🚕 Cuenta no registrada</h1>
+  <p>Tu correo <b id="correoSinReg"></b> todavía no está dado de alta como taxista, o la central lo pausó.</p>
+  <p>Pide a la central que te registre con este correo y vuelve a abrir esta página.</p>
+  <button class="btn" id="btnSalir2">Salir</button>
+</section>
+
+<section id="vistaApp" hidden>
+  <header><h1>🚕 Mis viajes</h1><div><button class="btn chico" id="btnSonido">🔔 Sí</button> <button class="btn chico" id="btnSalir">Salir</button></div></header>
+  <div class="ficha">
+    <div class="quien"><b id="miNombre"></b><small id="miUnidad"></small></div>
+    <div class="estado" id="miEstado"></div>
+    <div class="turno">
+      <button class="btn libre" id="btnLibre">🟢 En turno / libre</button>
+      <button class="btn fuera" id="btnFuera">⚪ Fuera de turno</button>
+    </div>
+  </div>
+  <div id="lista"></div>
+</section>
+
+<script type="module">
+import { fb } from './firebase-lib.js';
+import { firebaseListo } from './firebase-config.js';
+const $ = id => document.getElementById(id);
+// Mismos estados que usa central.html.
+const ESTADOS = { pendiente: 'Pendiente', asignado: 'Asignado', encamino: 'En camino', terminado: 'Terminado', cancelado: 'Cancelado' };
+const ACTIVOS = ['pendiente', 'asignado', 'encamino'];
+const TXT_TURNO = { libre: '🟢 Libre: la central te puede mandar viajes.', ocupado: '🔴 Ocupado: estás en un viaje.', fuera: '⚪ Fuera de turno.' };
+let f = null, ficha = null, correo = '', pedidos = [], sonido = true, primera = true, conocidos = new Set();
+let bajaFicha = null, bajaPedidos = null, nombreEscuchado = null;
+
+if (!firebaseListo()) $('vistaConfig').hidden = false;
+else init().catch(e => { $('vistaLogin').hidden = false; $('errLogin').textContent = 'No se pudo cargar: ' + (e.code || e.message); });
+
+function vista(v) { ['vistaLogin', 'vistaSinRegistro', 'vistaApp'].forEach(k => $(k).hidden = k !== v); }
+
+async function init() {
+  f = await fb();
+  const { onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut } = f.au;
+  $('btnEntrar').onclick = async () => {
+    $('errLogin').textContent = '';
+    try { await signInWithPopup(f.auth, new GoogleAuthProvider()); }
+    catch (e) { $('errLogin').textContent = 'No se pudo iniciar sesión: ' + (e.code || e.message); }
+  };
+  $('btnSalir').onclick = $('btnSalir2').onclick = () => signOut(f.auth);
+  $('btnSonido').onclick = () => { sonido = !sonido; $('btnSonido').textContent = '🔔 ' + (sonido ? 'Sí' : 'No'); if (sonido) pitido(); };
+  $('btnLibre').onclick = () => cambiarTurno('libre');
+  $('btnFuera').onclick = () => {
+    if (pedidos.length && !confirm('Tienes viajes activos. ¿Salir de turno de todos modos?')) return;
+    cambiarTurno('fuera');
+  };
+  onAuthStateChanged(f.auth, u => {
+    detener();
+    if (!u) { vista('vistaLogin'); return; }
+    correo = (u.email || '').toLowerCase();
+    escucharFicha();
+  });
+}
+function detener() {
+  if (bajaFicha) { bajaFicha(); bajaFicha = null; }
+  if (bajaPedidos) { bajaPedidos(); bajaPedidos = null; }
+  ficha = null; nombreEscuchado = null; pedidos = [];
+}
+// Ficha del taxista: taxistas/{correo} (la crea la central).
+function escucharFicha() {
+  const { doc, onSnapshot } = f.fs;
+  bajaFicha = onSnapshot(doc(f.db, 'taxistas', correo), snap => {
+    ficha = snap.exists() ? snap.data() : null;
+    if (!ficha || ficha.activo !== true || !ficha.nombre) {
+      if (bajaPedidos) { bajaPedidos(); bajaPedidos = null; nombreEscuchado = null; }
+      $('correoSinReg').textContent = correo; vista('vistaSinRegistro'); return;
+    }
+    vista('vistaApp');
+    $('miNombre').textContent = ficha.nombre;
+    $('miUnidad').textContent = ficha.unidad ? 'Unidad ' + ficha.unidad : '';
+    pintarTurno();
+    if (nombreEscuchado !== ficha.nombre) escucharPedidos(ficha.nombre);
+  }, err => { $('correoSinReg').textContent = correo + ' (' + (err.code || err.message) + ')'; vista('vistaSinRegistro'); });
+}
+// Solo los pedidos activos con taxista == mi nombre (así lo exigen las reglas).
+function escucharPedidos(nombre) {
+  if (bajaPedidos) bajaPedidos();
+  const { collection, query, where, onSnapshot } = f.fs;
+  nombreEscuchado = nombre; primera = true; conocidos = new Set();
+  bajaPedidos = onSnapshot(query(collection(f.db, 'pedidos'), where('taxista', '==', nombre), where('estado', 'in', ACTIVOS)), snap => {
+    let nuevo = false;
+    pedidos = snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }))
+      .sort((a, b) => ms(a.creado) - ms(b.creado));
+    pedidos.forEach(p => { if (!conocidos.has(p.id)) { conocidos.add(p.id); if (!primera) { nuevo = true; p._nuevo = true; } } });
+    primera = false; pintar();
+    if (nuevo) { if (sonido) pitido(); try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {} }
+  }, err => { const l = $('lista'); l.innerHTML = ''; const d = document.createElement('div'); d.className = 'aviso'; d.textContent = 'No se pudieron leer tus viajes: ' + err.message; l.appendChild(d); });
+}
+const ms = t => t && t.toMillis ? t.toMillis() : Date.now();
+async function cambiarTurno(estado) {
+  if (!ficha || ficha.estado === estado) return;
+  const { doc, updateDoc } = f.fs;
+  try { await updateDoc(doc(f.db, 'taxistas', correo), { estado }); } catch (e) { alert('No se pudo cambiar tu turno: ' + e.message); }
+}
+function pintarTurno() {
+  const e = ficha.estado || 'fuera';
+  $('miEstado').textContent = TXT_TURNO[e] || e;
+  $('btnLibre').classList.toggle('act', e === 'libre');
+  $('btnFuera').classList.toggle('act', e === 'fuera');
+}
+async function avanzar(p, estado, boton) {
+  const { doc, updateDoc } = f.fs;
+  boton.disabled = true;
+  try {
+    await updateDoc(doc(f.db, 'pedidos', p.id), { estado });
+    // Turno automático: ocupado mientras hay viaje; libre al terminar el último.
+    const quedan = pedidos.filter(x => x.id !== p.id || estado !== 'terminado').length;
+    const turno = estado === 'terminado' ? (quedan ? 'ocupado' : 'libre') : 'ocupado';
+    if (ficha && ficha.estado !== 'fuera' && ficha.estado !== turno) updateDoc(doc(f.db, 'taxistas', correo), { estado: turno }).catch(() => {});
+  } catch (e) { boton.disabled = false; alert('No se pudo actualizar el viaje: ' + e.message); }
+}
+function pitido() {
+  try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain();
+    o.connect(g); g.connect(a.destination); o.frequency.value = 880; g.gain.value = .2; o.start(); o.stop(a.currentTime + .4); } catch (e) {}
+}
+const coord = (la, lo) => typeof la === 'number' && typeof lo === 'number' && isFinite(la) && isFinite(lo);
+const gmaps = (la, lo) => `https://www.google.com/maps/dir/?api=1&destination=${la.toFixed(6)},${lo.toFixed(6)}&travelmode=driving`;
+const waze = (la, lo) => `https://waze.com/ul?ll=${la.toFixed(6)},${lo.toFixed(6)}&navigate=yes`;
+function enlace(padre, txt, href, cls) { const a = document.createElement('a'); a.className = 'btn chico ' + (cls || ''); a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = txt; padre.appendChild(a); }
+function dato(padre, titulo, texto, lat, lon) {
+  const d = document.createElement('div'); d.className = 'dato';
+  const s = document.createElement('small'); s.textContent = titulo; d.appendChild(s);
+  d.appendChild(document.createTextNode(texto || '—'));
+  if (coord(lat, lon)) { const n = document.createElement('div'); n.className = 'nav'; enlace(n, '🗺️ Google Maps', gmaps(lat, lon)); enlace(n, '🚙 Waze', waze(lat, lon)); d.appendChild(n); }
+  padre.appendChild(d);
+}
+function pintar() {
+  const cont = $('lista'); cont.innerHTML = '';
+  if (!pedidos.length) {
+    const v = document.createElement('div'); v.className = 'vacio';
+    v.textContent = ficha && ficha.estado === 'fuera' ? 'Estás fuera de turno. Ponte en turno para recibir viajes.' : 'Sin viajes por ahora. Deja esta página abierta: te avisa con sonido cuando la central te asigne uno.';
+    cont.appendChild(v); return;
+  }
+  pedidos.forEach(p => {
+    const c = document.createElement('div'); c.className = 'pedido ' + p.estado + (p._nuevo ? ' nuevo' : '');
+    const top = document.createElement('div'); top.className = 'fila';
+    const h = document.createElement('span'); h.className = 'hora';
+    h.textContent = (p.creado && p.creado.toDate ? p.creado.toDate().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : 'ahora') + ' · ' + (ESTADOS[p.estado] || p.estado);
+    const t = document.createElement('span'); t.className = 'tarifa'; t.textContent = p.tarifa ? '$' + p.tarifa : 'por confirmar';
+    top.append(h, t); c.appendChild(top);
+    dato(c, 'PASAJERO', p.nombre || 'Sin nombre');
+    dato(c, 'RECOGIDA', p.recogida, p.recogidaLat, p.recogidaLon);
+    if (p.referencia) dato(c, 'REFERENCIA', p.referencia);
+    dato(c, 'DESTINO', p.destino || 'Lo indica al subir', p.destinoLat, p.destinoLon);
+    const ac = document.createElement('div'); ac.className = 'acciones';
+    const btn = (txt, cls, est, pregunta) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = txt; b.onclick = () => { if (!pregunta || confirm(pregunta)) avanzar(p, est, b); }; ac.appendChild(b); };
+    if (p.estado === 'pendiente') btn('✅ Aceptar viaje', 'p', 'asignado');
+    if (p.estado === 'asignado') btn('🚕 Voy en camino', 'm', 'encamino');
+    if (p.estado === 'asignado' || p.estado === 'encamino') btn('🏁 Terminar viaje', 'v', 'terminado', '¿Terminar este viaje?');
+    c.appendChild(ac); cont.appendChild(c);
+  });
+}
+</script>
+</body>
+</html>

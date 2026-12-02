@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /central.html
+Disallow: /taxista.html
+
+Sitemap: https://taxiperote.com.mx/sitemap.xml

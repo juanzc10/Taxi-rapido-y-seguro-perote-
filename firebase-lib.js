@@ -9,6 +9,7 @@ export function fb() {
     const a = app.initializeApp(firebaseConfig);
     return { fs, au, db: fs.getFirestore(a), auth: au.getAuth(a) };
   })();
+  cargado.catch(() => { cargado = null; });   // si falló (sin señal), reintenta la próxima vez
   return cargado;
 }
 export async function registrarPedido(p) {
