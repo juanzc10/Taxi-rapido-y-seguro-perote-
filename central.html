@@ -71,6 +71,19 @@ input{background:var(--card);border:1px solid var(--borde);border-radius:10px;pa
     <form class="nuevo-taxi" id="formTaxi"><input id="nuevoTaxi" placeholder="Agregar taxista / unidad (ej. Juan, Unidad 5)" maxlength="60" autocomplete="off"><button class="btn p" type="submit">Agregar</button></form>
     <datalist id="listaTaxis"></datalist>
   </div>
+  <!-- App del taxista: registro de correos (bloque independiente; ver taxista.html) -->
+  <details class="flota" id="regTaxistas">
+    <summary style="cursor:pointer;font-weight:600">📱 App del taxista <small id="regRes" style="color:var(--txt2);font-weight:400"></small></summary>
+    <p style="color:var(--txt2);font-size:.85rem;margin:8px 0;line-height:1.35">Registra el correo de Google de cada taxista. Al asignar un pedido escribe el <b>nombre exactamente igual</b> para que le aparezca en <b>taxista.html</b>.</p>
+    <div id="regLista"></div>
+    <form id="regForm" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+      <input id="regCorreo" type="email" placeholder="correo@gmail.com" required maxlength="100" autocomplete="off" style="flex:2;min-width:180px">
+      <input id="regNombre" placeholder="Nombre (igual que al asignar)" required maxlength="60" autocomplete="off" style="flex:2;min-width:150px">
+      <input id="regUnidad" placeholder="Unidad" maxlength="30" autocomplete="off" style="flex:1;min-width:80px">
+      <button class="btn p" type="submit">Registrar</button>
+    </form>
+    <p id="regErr" style="color:#FFC9C5;font-size:.85rem;margin-top:6px"></p>
+  </details>
   <div class="tabs" id="tabs"></div>
   <div id="lista"></div>
 </section>
@@ -245,6 +258,42 @@ function pintar() {
     c.appendChild(ac); cont.appendChild(c);
   });
 }
+</script>
+<script type="module">
+// App del taxista: la central registra taxistas/{correo} = {nombre, unidad, activo, estado}. Independiente del script principal.
+import { fb } from './firebase-lib.js';
+const $ = id => document.getElementById(id);
+const ICONO = { libre: '🟢 libre', ocupado: '🔴 ocupado', fuera: '⚪ fuera de turno' };
+fb().then(f => {
+  if (!f) return;
+  const { collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot } = f.fs;
+  let baja = null;
+  f.au.onAuthStateChanged(f.auth, u => {
+    if (baja) { baja(); baja = null; }
+    if (u) baja = onSnapshot(collection(f.db, 'taxistas'), snap => pintar(snap.docs), err => { $('regErr').textContent = 'No se pudo leer taxistas: ' + err.message; });
+  });
+  function pintar(docs) {
+    const cont = $('regLista'); cont.innerHTML = ''; $('regErr').textContent = '';
+    $('regRes').textContent = docs.length ? '· ' + docs.length + ' registrados' : '';
+    docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es')).forEach(t => {
+      const c = document.createElement('div'); c.className = 'taxi' + (t.activo ? (t.estado === 'libre' ? '' : ' ' + (t.estado || 'fuera')) : ' fuera'); c.style.margin = '6px 0';
+      const n = document.createElement('span'); n.textContent = t.nombre + (t.unidad ? ' (U. ' + t.unidad + ')' : '');
+      const e = document.createElement('span'); e.className = 'est'; e.textContent = t.id + ' · ' + (t.activo ? (ICONO[t.estado] || t.estado) : 'pausado');
+      const a = document.createElement('button'); a.title = t.activo ? 'Pausar acceso' : 'Activar acceso'; a.textContent = t.activo ? '⏸️' : '▶️';
+      a.onclick = () => updateDoc(doc(f.db, 'taxistas', t.id), { activo: !t.activo }).catch(er => alert('No se pudo cambiar: ' + er.message));
+      const x = document.createElement('button'); x.title = 'Quitar registro'; x.textContent = '✕';
+      x.onclick = () => { if (confirm('¿Quitar el acceso de ' + t.nombre + '?')) deleteDoc(doc(f.db, 'taxistas', t.id)).catch(er => alert('No se pudo quitar: ' + er.message)); };
+      c.append(n, e, a, x); cont.appendChild(c);
+    });
+  }
+  $('regForm').onsubmit = async ev => {
+    ev.preventDefault(); $('regErr').textContent = '';
+    const correo = $('regCorreo').value.trim().toLowerCase(), nombre = $('regNombre').value.trim().slice(0, 60), unidad = $('regUnidad').value.trim().slice(0, 30);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo) || !nombre) { $('regErr').textContent = 'Escribe un correo válido y el nombre.'; return; }
+    try { await setDoc(doc(f.db, 'taxistas', correo), { nombre, unidad, activo: true, estado: 'fuera' }); $('regForm').reset(); }
+    catch (er) { $('regErr').textContent = 'No se pudo registrar: ' + er.message + ' (¿publicaste las reglas nuevas?)'; }
+  };
+}).catch(() => {});
 </script>
 </body>
 </html>
