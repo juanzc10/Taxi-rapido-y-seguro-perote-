@@ -6,6 +6,34 @@ service cloud.firestore {
   }
 
   match /databases/{database}/documents {
+    // Ficha del taxista que inició sesión (taxistas/{correo}); la crea la central.
+    function fichaTaxista() {
+      return get(/databases/$(database)/documents/taxistas/$(request.auth.token.email)).data;
+    }
+    // Taxista registrado por la central y activo.
+    function esTaxista() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/taxistas/$(request.auth.token.email))
+        && fichaTaxista().activo == true;
+    }
+    // El pedido está asignado a este taxista (mismo nombre que escribe la central en "taxista").
+    function esMiPedido() {
+      return esTaxista() && resource.data.taxista == fichaTaxista().nombre;
+    }
+    // Avances permitidos al taxista: aceptar, ir en camino y terminar (nunca cancelar ni regresar).
+    function avanceValido(antes, despues) {
+      return (antes == 'pendiente' && despues == 'asignado')
+        || (antes == 'asignado' && despues in ['encamino', 'terminado'])
+        || (antes == 'encamino' && despues == 'terminado');
+    }
+    function fichaValida(d) {
+      return d.keys().hasOnly(['nombre', 'unidad', 'activo', 'estado'])
+        && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 60
+        && (!('unidad' in d) || (d.unidad is string && d.unidad.size() <= 30))
+        && d.activo is bool
+        && d.estado in ['libre', 'ocupado', 'fuera'];
+    }
+
     match /pedidos/{id} {
       // Cualquier cliente puede crear un pedido nuevo, con campos limitados y siempre "pendiente".
       allow create: if request.resource.data.keys().hasOnly(
@@ -17,7 +45,23 @@ service cloud.firestore {
         && (!('referencia' in request.resource.data) || request.resource.data.referencia.size() < 200);
       // Solo la central (correos de la lista) puede ver y cambiar pedidos.
       allow read, update: if esCentral();
+      // El taxista solo ve sus pedidos y solo puede avanzar su "estado".
+      allow read: if esMiPedido();
+      allow update: if esMiPedido()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado'])
+        && avanceValido(resource.data.estado, request.resource.data.estado);
       allow delete: if false;
+    }
+
+    match /taxistas/{correo} {
+      // La central registra, edita y borra taxistas. El taxista lee su ficha y solo cambia su "estado".
+      allow read: if esCentral()
+        || (request.auth != null && request.auth.token.email_verified == true && request.auth.token.email == correo);
+      allow create, update: if esCentral() && fichaValida(request.resource.data);
+      allow update: if request.auth != null && request.auth.token.email_verified == true && request.auth.token.email == correo
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado'])
+        && request.resource.data.estado in ['libre', 'ocupado', 'fuera'];
+      allow delete: if esCentral();
     }
   }
 }
