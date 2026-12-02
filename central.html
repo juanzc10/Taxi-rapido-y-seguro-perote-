@@ -26,6 +26,8 @@ input{background:var(--card);border:1px solid var(--borde);border-radius:10px;pa
 .tabs .btn.act{background:var(--azul)}
 .pedido{background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px;border-left:5px solid var(--amar)}
 .pedido.asignado{border-color:var(--azul)}.pedido.encamino{border-color:#BF5AF2}.pedido.terminado{border-color:var(--verde)}.pedido.cancelado{border-color:var(--rojo);opacity:.7}
+.pedido.urgente{border-color:var(--rojo);background:#3a1d1b}
+.espera{font-weight:700;color:var(--amar)}.urgente .espera{color:#FF8A80}
 .pedido.nuevo{animation:pulso 1s 3}
 @keyframes pulso{50%{background:#4a4420}}
 .fila{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
@@ -202,6 +204,21 @@ function pintarFlota() {
   orden.filter(n => !fuera.has(norm(n)) && !activos.some(p => norm(p.taxista) === norm(n))).concat(orden.filter(n => fuera.has(norm(n)) || activos.some(p => norm(p.taxista) === norm(n))))
     .forEach(n => { const o = document.createElement('option'); o.value = n; dl.appendChild(o); });
 }
+// Espera de pedidos pendientes: se actualiza sin redibujar (para no borrar lo que se esté escribiendo).
+const ALERTA_MIN = 3;
+let ultimoAviso = 0;
+function actualizarEspera() {
+  let urgentes = 0;
+  document.querySelectorAll('.espera').forEach(w => {
+    const min = Math.max(0, Math.floor((Date.now() - Number(w.dataset.t)) / 60000));
+    w.textContent = '⏱ Esperando ' + (min < 1 ? 'menos de 1 min' : min + ' min') + (min >= ALERTA_MIN ? ' — ¡sin atender!' : '');
+    const urg = min >= ALERTA_MIN; w.closest('.pedido').classList.toggle('urgente', urg); if (urg) urgentes++;
+  });
+  const pend = pedidos.filter(p => p.estado === 'pendiente').length;
+  document.title = (pend ? '(' + pend + ') ' : '') + 'Central Taxi Seguro Perote';
+  if (urgentes && sonido && Date.now() - ultimoAviso > 60000) { ultimoAviso = Date.now(); pitido(); }
+}
+setInterval(actualizarEspera, 15000);
 function pintar() {
   pintarFlota();
   document.querySelectorAll('#tabs .btn').forEach(b => b.classList.toggle('act', b.dataset.k === filtro));
@@ -211,7 +228,7 @@ function pintar() {
   $('rTotal').textContent = '$' + term.reduce((s, p) => s + (Number(p.tarifa) || 0), 0);
   const lista = pedidos.filter(p => filtro === 'todos' || (filtro === 'activos' ? ['pendiente', 'asignado', 'encamino'].includes(p.estado) : p.estado === filtro));
   const cont = $('lista'); cont.innerHTML = '';
-  if (!lista.length) { const v = document.createElement('div'); v.className = 'vacio'; v.textContent = 'Sin pedidos'; cont.appendChild(v); return; }
+  if (!lista.length) { const v = document.createElement('div'); v.className = 'vacio'; v.textContent = 'Sin pedidos'; cont.appendChild(v); actualizarEspera(); return; }
   lista.forEach(p => {
     const c = document.createElement('div'); c.className = 'pedido ' + p.estado + (p._nuevo ? ' nuevo' : '');
     const top = document.createElement('div'); top.className = 'fila';
@@ -219,6 +236,9 @@ function pintar() {
     h.textContent = (p.creado && p.creado.toDate ? p.creado.toDate().toLocaleString('es-MX', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' }) : 'ahora') + ' · ' + (ESTADOS[p.estado] || p.estado);
     const t = document.createElement('span'); t.className = 'tarifa'; t.textContent = p.tarifa ? '$' + p.tarifa : 'tarifa por confirmar';
     top.append(h, t); c.appendChild(top);
+    if (p.estado === 'pendiente' && p.creado && p.creado.toDate) {
+      const w = document.createElement('div'); w.className = 'dato espera'; w.dataset.t = p.creado.toDate().getTime(); c.appendChild(w);
+    }
     if (p.nombre) dato(c, 'CLIENTE', p.nombre);
     dato(c, 'RECOGIDA', p.recogida, p.recogidaLat, p.recogidaLon);
     if (p.referencia) dato(c, 'REFERENCIA', p.referencia);
@@ -244,6 +264,7 @@ function pintar() {
     if (['pendiente', 'asignado', 'encamino'].includes(p.estado)) btn('Cancelar', 'r', 'cancelado');
     c.appendChild(ac); cont.appendChild(c);
   });
+  actualizarEspera();
 }
 </script>
 </body>
