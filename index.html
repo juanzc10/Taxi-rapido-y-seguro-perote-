@@ -260,6 +260,7 @@ button{font:inherit;color:inherit}
         <button type="button" id="pagoTarjeta" aria-pressed="false">💳 Tarjeta</button>
       </div>
       <div class="pago-nota" id="pagoNota" hidden></div>
+      <button type="button" class="btn-sec" id="btnCopiarClabe" hidden></button>
       <button type="button" class="btn-sec" id="btnCompartir">📤 Compartir mi viaje con un familiar</button>
       <p class="creditos">Mapa gratuito · OpenStreetMap</p>
     </div>
@@ -985,9 +986,10 @@ function pedir() {
   Promise.race([registro, esperar(2000)]).then(() => { location.href = url; });
 }
 // Forma de pago: la central confirma por WhatsApp cómo se cobra (terminal, link de Mercado Pago o datos de transferencia).
+const CLABE = '012180015317533888', BANCO = 'BBVA';   // datos para recibir transferencias
 const PAGOS = {
   efectivo: { linea: '💵 Pago: Efectivo', nota: '' },
-  transferencia: { linea: '🏦 Pago: Transferencia (enviar datos)', nota: 'Te enviamos por WhatsApp los datos para tu transferencia.' },
+  transferencia: { linea: `🏦 Pago: Transferencia (${BANCO}, CLABE ${CLABE})`, nota: `Transfiere a ${BANCO} · CLABE ${CLABE.replace(/(\d{3})(\d{3})(\d{11})(\d)/, '$1 $2 $3 $4')} y envía tu comprobante por WhatsApp.` },
   tarjeta: { linea: '💳 Pago: Tarjeta (terminal o link de pago)', nota: 'Pagas con tarjeta: te confirmamos por WhatsApp si es con terminal en el taxi o con un link de pago.' }
 };
 let formaPago = 'efectivo';
@@ -998,6 +1000,7 @@ function ponerPago(f) {
   $('pagoEfectivo').setAttribute('aria-pressed', f === 'efectivo');
   $('pagoTransferencia').setAttribute('aria-pressed', f === 'transferencia');
   $('pagoTarjeta').setAttribute('aria-pressed', f === 'tarjeta');
+  $('btnCopiarClabe').hidden = f !== 'transferencia'; $('btnCopiarClabe').textContent = '📋 Copiar CLABE';
   $('pagoNota').textContent = PAGOS[f].nota; $('pagoNota').hidden = !PAGOS[f].nota;
 }
 // Compartir el viaje: abre WhatsApp para elegir a quién enviarlo (familiar o amigo).
@@ -1059,6 +1062,11 @@ function iniciar() {
   $('btnPedir').addEventListener('click', accionPrincipal);
   $('btnCompartir').addEventListener('click', compartirViaje);
   $('pagoEfectivo').addEventListener('click', () => ponerPago('efectivo'));
+  $('btnCopiarClabe').addEventListener('click', async () => {
+    const b = $('btnCopiarClabe');
+    try { await navigator.clipboard.writeText(CLABE); b.textContent = '✅ CLABE copiada'; } catch (e) { b.textContent = 'CLABE: ' + CLABE; }
+    setTimeout(() => { b.textContent = '📋 Copiar CLABE'; }, 2500);
+  });
   $('pagoTransferencia').addEventListener('click', () => ponerPago('transferencia'));
   $('pagoTarjeta').addEventListener('click', () => ponerPago('tarjeta'));
   ponerPago(formaPago);
