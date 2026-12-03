@@ -179,6 +179,10 @@ button{font:inherit;color:inherit}
 .pago{display:flex;gap:8px;margin-top:10px}
 .pago button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--borde);background:var(--campo);color:#C7C7CC;font-size:.92rem;cursor:pointer;line-height:1.2}
 .pago button[aria-pressed="true"]{border-color:var(--verde);color:#fff;background:rgba(52,199,89,.14)}
+.cuenta{margin-top:10px;background:var(--campo);border:1px solid var(--verde);border-radius:14px;padding:12px 14px;line-height:1.45}
+.cuenta small{display:block;color:var(--txt2);font-size:.72rem;margin-top:6px}
+.cuenta .clabe{font-family:ui-monospace,Menlo,monospace;font-size:1.15rem;font-weight:700;letter-spacing:.04em;user-select:all;-webkit-user-select:all;word-break:break-all}
+.cuenta .btn-sec{margin-top:10px}
 .pago-nota{font-size:.78rem;color:var(--txt2);margin-top:6px;line-height:1.3}
 .btn-sec{width:100%;min-height:46px;margin-top:10px;border-radius:12px;border:1px solid var(--borde);background:none;color:#C7C7CC;font-size:.92rem;cursor:pointer}
 .creditos{font-size:.7rem;color:var(--txt2);text-align:center;margin:10px 0 4px}
@@ -260,7 +264,13 @@ button{font:inherit;color:inherit}
         <button type="button" id="pagoTarjeta" aria-pressed="false">💳 Tarjeta</button>
       </div>
       <div class="pago-nota" id="pagoNota" hidden></div>
-      <button type="button" class="btn-sec" id="btnCopiarClabe" hidden></button>
+      <div class="cuenta" id="cuenta" hidden>
+        <small style="margin-top:0">BANCO</small><div id="cuBanco"></div>
+        <small>CLABE (toca para seleccionar)</small><div class="clabe" id="cuClabe"></div>
+        <div id="cuTitularBox" hidden><small>TITULAR</small><div id="cuTitular"></div></div>
+        <small>CONCEPTO SUGERIDO</small><div>Taxi + tu nombre</div>
+        <button type="button" class="btn-sec" id="btnCopiarClabe">📋 Copiar CLABE</button>
+      </div>
       <button type="button" class="btn-sec" id="btnCompartir">📤 Compartir mi viaje con un familiar</button>
       <p class="creditos">Mapa gratuito · OpenStreetMap</p>
     </div>
@@ -986,10 +996,10 @@ function pedir() {
   Promise.race([registro, esperar(2000)]).then(() => { location.href = url; });
 }
 // Forma de pago: la central confirma por WhatsApp cómo se cobra (terminal, link de Mercado Pago o datos de transferencia).
-const CLABE = '012180015317533888', BANCO = 'BBVA';   // datos para recibir transferencias
+const CLABE = '012180015317533888', BANCO = 'BBVA', TITULAR = '';   // datos para recibir transferencias
 const PAGOS = {
   efectivo: { linea: '💵 Pago: Efectivo', nota: '' },
-  transferencia: { linea: `🏦 Pago: Transferencia (${BANCO}, CLABE ${CLABE})`, nota: `Transfiere a ${BANCO} · CLABE ${CLABE.replace(/(\d{3})(\d{3})(\d{11})(\d)/, '$1 $2 $3 $4')} y envía tu comprobante por WhatsApp.` },
+  transferencia: { linea: `🏦 Pago: Transferencia (${BANCO}, CLABE ${CLABE})`, nota: 'Después de transferir, envía tu comprobante por WhatsApp.' },
   tarjeta: { linea: '💳 Pago: Tarjeta (terminal o link de pago)', nota: 'Pagas con tarjeta: te confirmamos por WhatsApp si es con terminal en el taxi o con un link de pago.' }
 };
 let formaPago = 'efectivo';
@@ -1000,7 +1010,10 @@ function ponerPago(f) {
   $('pagoEfectivo').setAttribute('aria-pressed', f === 'efectivo');
   $('pagoTransferencia').setAttribute('aria-pressed', f === 'transferencia');
   $('pagoTarjeta').setAttribute('aria-pressed', f === 'tarjeta');
-  $('btnCopiarClabe').hidden = f !== 'transferencia'; $('btnCopiarClabe').textContent = '📋 Copiar CLABE';
+  $('cuenta').hidden = f !== 'transferencia';
+  $('cuBanco').textContent = BANCO; $('cuClabe').textContent = CLABE.replace(/(\d{3})(\d{3})(\d{11})(\d)/, '$1 $2 $3 $4');
+  $('cuTitularBox').hidden = !TITULAR; $('cuTitular').textContent = TITULAR;
+  $('btnCopiarClabe').textContent = '📋 Copiar CLABE';
   $('pagoNota').textContent = PAGOS[f].nota; $('pagoNota').hidden = !PAGOS[f].nota;
 }
 // Compartir el viaje: abre WhatsApp para elegir a quién enviarlo (familiar o amigo).
