@@ -1,5 +1,7 @@
 # Pago con tarjeta (Mercado Pago) vía Jelou.ia
 
+> Opcional y para más adelante: hoy la app cobra de forma manual (efectivo, transferencia o tarjeta con terminal/link) y los pedidos llegan al WhatsApp normal.
+
 La app envía por WhatsApp el pedido con una línea de pago que el bot puede leer:
 
 - `💵 Pago: Efectivo` → el flujo no cobra, pasa a la central.

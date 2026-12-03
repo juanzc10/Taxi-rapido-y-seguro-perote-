@@ -256,9 +256,10 @@ button{font:inherit;color:inherit}
       <div class="campo"><span>🏠</span><input id="referencia" type="text" placeholder="Referencia: casa azul, frente a la tienda…" maxlength="120"></div>
       <div class="pago" role="group" aria-label="Forma de pago">
         <button type="button" id="pagoEfectivo" aria-pressed="true">💵 Efectivo</button>
+        <button type="button" id="pagoTransferencia" aria-pressed="false">🏦 Transferencia</button>
         <button type="button" id="pagoTarjeta" aria-pressed="false">💳 Tarjeta</button>
       </div>
-      <div class="pago-nota" id="pagoNota" hidden>Te enviamos por WhatsApp un botón de pago seguro (Mercado Pago) con la tarifa estimada.</div>
+      <div class="pago-nota" id="pagoNota" hidden></div>
       <button type="button" class="btn-sec" id="btnCompartir">📤 Compartir mi viaje con un familiar</button>
       <p class="creditos">Mapa gratuito · OpenStreetMap</p>
     </div>
@@ -962,7 +963,6 @@ function pedir() {
   try { localStorage.setItem('taxiPeroteDatos', JSON.stringify({ nombre, ref })); } catch (e) {}
   if (d) guardarReciente(d);
   const lineas = ['Hola Central Taxi Seguro Perote, necesito un taxi por favor:', '🛡️ Servicio de taxi seguro (unidades monitoreadas)'];
-  const conTarjeta = formaPago === 'tarjeta';
   if (nombre) lineas.push(`🙋 Nombre: ${nombre}`);
   lineas.push(`📍 Recogida: ${o.nombre}`);
   lineas.push(`   Mapa: ${linkMapa(o)}`);
@@ -973,7 +973,7 @@ function pedir() {
     const c = cotizacion;
     lineas.push(`💰 Tarifa estimada: $${c.total} MXN (${c.kmViaje.toFixed(1)} km, ~${Math.max(1, Math.round(c.minViaje))} min${c.nocturno ? ', nocturna' : ''}${c.aproximado ? ', aprox.' : ''})`);
   } else lineas.push('💰 Tarifa: por confirmar');
-  lineas.push(conTarjeta ? '💳 Pago: TARJETA (Mercado Pago) - enviar botón de pago' : '💵 Pago: Efectivo');
+  lineas.push(PAGOS[formaPago].linea);
   const url = `https://wa.me/${NUMERO_WHATSAPP}?text=${encodeURIComponent(lineas.join('\n'))}`;
   // Registra el pedido en la central (si Firebase está configurado); nunca retrasa más de 2 s.
   const datos = { recogida: String(o.nombre).slice(0, 250), recogidaLat: o.lat, recogidaLon: o.lon, destino: d ? String(d.nombre).slice(0, 250) : 'Lo indica al subir' };
@@ -984,15 +984,21 @@ function pedir() {
   enviando = true; setTimeout(() => { enviando = false; }, 4000);
   Promise.race([registro, esperar(2000)]).then(() => { location.href = url; });
 }
-// Forma de pago: efectivo o tarjeta (el bot de Jelou envía el botón de Mercado Pago por WhatsApp).
+// Forma de pago: la central confirma por WhatsApp cómo se cobra (terminal, link de Mercado Pago o datos de transferencia).
+const PAGOS = {
+  efectivo: { linea: '💵 Pago: Efectivo', nota: '' },
+  transferencia: { linea: '🏦 Pago: Transferencia (enviar datos)', nota: 'Te enviamos por WhatsApp los datos para tu transferencia.' },
+  tarjeta: { linea: '💳 Pago: Tarjeta (terminal o link de pago)', nota: 'Pagas con tarjeta: te confirmamos por WhatsApp si es con terminal en el taxi o con un link de pago.' }
+};
 let formaPago = 'efectivo';
-try { if (localStorage.getItem('taxiPerotePago') === 'tarjeta') formaPago = 'tarjeta'; } catch (e) {}
+try { const g = localStorage.getItem('taxiPerotePago'); if (PAGOS[g]) formaPago = g; } catch (e) {}
 function ponerPago(f) {
   formaPago = f;
   try { localStorage.setItem('taxiPerotePago', f); } catch (e) {}
   $('pagoEfectivo').setAttribute('aria-pressed', f === 'efectivo');
+  $('pagoTransferencia').setAttribute('aria-pressed', f === 'transferencia');
   $('pagoTarjeta').setAttribute('aria-pressed', f === 'tarjeta');
-  $('pagoNota').hidden = f !== 'tarjeta';
+  $('pagoNota').textContent = PAGOS[f].nota; $('pagoNota').hidden = !PAGOS[f].nota;
 }
 // Compartir el viaje: abre WhatsApp para elegir a quién enviarlo (familiar o amigo).
 function compartirViaje() {
@@ -1053,6 +1059,7 @@ function iniciar() {
   $('btnPedir').addEventListener('click', accionPrincipal);
   $('btnCompartir').addEventListener('click', compartirViaje);
   $('pagoEfectivo').addEventListener('click', () => ponerPago('efectivo'));
+  $('pagoTransferencia').addEventListener('click', () => ponerPago('transferencia'));
   $('pagoTarjeta').addEventListener('click', () => ponerPago('tarjeta'));
   ponerPago(formaPago);
   $('btnConfirmar').addEventListener('click', confirmarPin);
