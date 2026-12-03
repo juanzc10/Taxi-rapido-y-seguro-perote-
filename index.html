@@ -179,6 +179,10 @@ button{font:inherit;color:inherit}
 .pago{display:flex;gap:8px;margin-top:10px}
 .pago button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--borde);background:var(--campo);color:#C7C7CC;font-size:.92rem;cursor:pointer;line-height:1.2}
 .pago button[aria-pressed="true"]{border-color:var(--verde);color:#fff;background:rgba(52,199,89,.14)}
+.cuenta{margin-top:10px;background:var(--campo);border:1px solid var(--verde);border-radius:14px;padding:12px 14px;line-height:1.45}
+.cuenta small{display:block;color:var(--txt2);font-size:.72rem;margin-top:6px}
+.cuenta .clabe{font-family:ui-monospace,Menlo,monospace;font-size:1.15rem;font-weight:700;letter-spacing:.04em;user-select:all;-webkit-user-select:all;word-break:break-all}
+.cuenta .btn-sec{margin-top:10px}
 .pago-nota{font-size:.78rem;color:var(--txt2);margin-top:6px;line-height:1.3}
 .btn-sec{width:100%;min-height:46px;margin-top:10px;border-radius:12px;border:1px solid var(--borde);background:none;color:#C7C7CC;font-size:.92rem;cursor:pointer}
 .creditos{font-size:.7rem;color:var(--txt2);text-align:center;margin:10px 0 4px}
@@ -256,9 +260,17 @@ button{font:inherit;color:inherit}
       <div class="campo"><span>🏠</span><input id="referencia" type="text" placeholder="Referencia: casa azul, frente a la tienda…" maxlength="120"></div>
       <div class="pago" role="group" aria-label="Forma de pago">
         <button type="button" id="pagoEfectivo" aria-pressed="true">💵 Efectivo</button>
+        <button type="button" id="pagoTransferencia" aria-pressed="false">🏦 Transferencia</button>
         <button type="button" id="pagoTarjeta" aria-pressed="false">💳 Tarjeta</button>
       </div>
-      <div class="pago-nota" id="pagoNota" hidden>Te enviamos por WhatsApp un botón de pago seguro (Mercado Pago) con la tarifa estimada.</div>
+      <div class="pago-nota" id="pagoNota" hidden></div>
+      <div class="cuenta" id="cuenta" hidden>
+        <small style="margin-top:0">BANCO</small><div id="cuBanco"></div>
+        <small>CLABE (toca para seleccionar)</small><div class="clabe" id="cuClabe"></div>
+        <div id="cuTitularBox" hidden><small>TITULAR</small><div id="cuTitular"></div></div>
+        <small>CONCEPTO SUGERIDO</small><div>Taxi + tu nombre</div>
+        <button type="button" class="btn-sec" id="btnCopiarClabe">📋 Copiar CLABE</button>
+      </div>
       <button type="button" class="btn-sec" id="btnCompartir">📤 Compartir mi viaje con un familiar</button>
       <p class="creditos">Mapa gratuito · OpenStreetMap</p>
     </div>
@@ -962,7 +974,6 @@ function pedir() {
   try { localStorage.setItem('taxiPeroteDatos', JSON.stringify({ nombre, ref })); } catch (e) {}
   if (d) guardarReciente(d);
   const lineas = ['Hola Central Taxi Seguro Perote, necesito un taxi por favor:', '🛡️ Servicio de taxi seguro (unidades monitoreadas)'];
-  const conTarjeta = formaPago === 'tarjeta';
   if (nombre) lineas.push(`🙋 Nombre: ${nombre}`);
   lineas.push(`📍 Recogida: ${o.nombre}`);
   lineas.push(`   Mapa: ${linkMapa(o)}`);
@@ -973,7 +984,7 @@ function pedir() {
     const c = cotizacion;
     lineas.push(`💰 Tarifa estimada: $${c.total} MXN (${c.kmViaje.toFixed(1)} km, ~${Math.max(1, Math.round(c.minViaje))} min${c.nocturno ? ', nocturna' : ''}${c.aproximado ? ', aprox.' : ''})`);
   } else lineas.push('💰 Tarifa: por confirmar');
-  lineas.push(conTarjeta ? '💳 Pago: TARJETA (Mercado Pago) - enviar botón de pago' : '💵 Pago: Efectivo');
+  lineas.push(PAGOS[formaPago].linea);
   const url = `https://wa.me/${NUMERO_WHATSAPP}?text=${encodeURIComponent(lineas.join('\n'))}`;
   // Registra el pedido en la central (si Firebase está configurado); nunca retrasa más de 2 s.
   const datos = { recogida: String(o.nombre).slice(0, 250), recogidaLat: o.lat, recogidaLon: o.lon, destino: d ? String(d.nombre).slice(0, 250) : 'Lo indica al subir' };
@@ -984,15 +995,26 @@ function pedir() {
   enviando = true; setTimeout(() => { enviando = false; }, 4000);
   Promise.race([registro, esperar(2000)]).then(() => { location.href = url; });
 }
-// Forma de pago: efectivo o tarjeta (el bot de Jelou envía el botón de Mercado Pago por WhatsApp).
+// Forma de pago: la central confirma por WhatsApp cómo se cobra (terminal, link de Mercado Pago o datos de transferencia).
+const CLABE = '012180015317533888', BANCO = 'BBVA', TITULAR = 'Juan de Dios Zavaleta Cruzado';   // datos para recibir transferencias
+const PAGOS = {
+  efectivo: { linea: '💵 Pago: Efectivo', nota: '' },
+  transferencia: { linea: `🏦 Pago: Transferencia (${BANCO}, CLABE ${CLABE})`, nota: 'Después de transferir, envía tu comprobante por WhatsApp.' },
+  tarjeta: { linea: '💳 Pago: Tarjeta (terminal o link de pago)', nota: 'Pagas con tarjeta: te confirmamos por WhatsApp si es con terminal en el taxi o con un link de pago.' }
+};
 let formaPago = 'efectivo';
-try { if (localStorage.getItem('taxiPerotePago') === 'tarjeta') formaPago = 'tarjeta'; } catch (e) {}
+try { const g = localStorage.getItem('taxiPerotePago'); if (PAGOS[g]) formaPago = g; } catch (e) {}
 function ponerPago(f) {
   formaPago = f;
   try { localStorage.setItem('taxiPerotePago', f); } catch (e) {}
   $('pagoEfectivo').setAttribute('aria-pressed', f === 'efectivo');
+  $('pagoTransferencia').setAttribute('aria-pressed', f === 'transferencia');
   $('pagoTarjeta').setAttribute('aria-pressed', f === 'tarjeta');
-  $('pagoNota').hidden = f !== 'tarjeta';
+  $('cuenta').hidden = f !== 'transferencia';
+  $('cuBanco').textContent = BANCO; $('cuClabe').textContent = CLABE.replace(/(\d{3})(\d{3})(\d{11})(\d)/, '$1 $2 $3 $4');
+  $('cuTitularBox').hidden = !TITULAR; $('cuTitular').textContent = TITULAR;
+  $('btnCopiarClabe').textContent = '📋 Copiar CLABE';
+  $('pagoNota').textContent = PAGOS[f].nota; $('pagoNota').hidden = !PAGOS[f].nota;
 }
 // Compartir el viaje: abre WhatsApp para elegir a quién enviarlo (familiar o amigo).
 function compartirViaje() {
@@ -1044,6 +1066,35 @@ function pintarChips() {
     chips.appendChild(b);
   });
 }
+/* ---------------- Taxi ya: un toque desde la pantalla de inicio (?ya=1) ---------------- */
+// Toma tu ubicación y, tras 4 segundos (con botón Cancelar), manda el pedido por WhatsApp con tu nombre guardado.
+function modoTaxiYa() {
+  let activo = true, esperando = 0;
+  const caja = document.createElement('div');
+  caja.setAttribute('role', 'alert');
+  caja.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:9999;background:#2C2C2E;border:2px solid #34C759;border-radius:16px;padding:14px;color:#fff;font:600 1rem -apple-system,Segoe UI,Roboto,sans-serif;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)';
+  const txt = document.createElement('div'), cancelar = document.createElement('button');
+  cancelar.type = 'button'; cancelar.textContent = 'Cancelar';
+  cancelar.style.cssText = 'margin-top:10px;min-height:44px;width:100%;border-radius:12px;border:1px solid #38383A;background:#3A3A3C;color:#fff;font:inherit;cursor:pointer';
+  caja.append(txt, cancelar); document.body.appendChild(caja);
+  const cerrar = () => { activo = false; clearInterval(vigila); clearInterval(cuenta); caja.remove(); };
+  cancelar.onclick = cerrar;
+  txt.textContent = '📍 Buscando tu ubicación…';
+  let cuenta = null, intentos = 0;
+  const vigila = setInterval(() => {
+    if (!activo) return;
+    if (puntos.origen) {
+      clearInterval(vigila);
+      if (!$('nombre').value.trim()) { cerrar(); pedir(); return; }   // pide el nombre una sola vez
+      esperando = 4;
+      txt.textContent = '🚖 Pidiendo tu taxi en ' + esperando + '…';
+      cuenta = setInterval(() => {
+        esperando--;
+        if (esperando <= 0) { cerrar(); pedir(); } else txt.textContent = '🚖 Pidiendo tu taxi en ' + esperando + '…';
+      }, 1000);
+    } else if (++intentos > 60) { cerrar(); mostrarMensaje('No se encontró tu ubicación. Márcala en el mapa y toca "Pedir".'); }
+  }, 500);
+}
 function iniciar() {
   pintarChips();
   configurarBusquedaPin();
@@ -1053,6 +1104,12 @@ function iniciar() {
   $('btnPedir').addEventListener('click', accionPrincipal);
   $('btnCompartir').addEventListener('click', compartirViaje);
   $('pagoEfectivo').addEventListener('click', () => ponerPago('efectivo'));
+  $('btnCopiarClabe').addEventListener('click', async () => {
+    const b = $('btnCopiarClabe');
+    try { await navigator.clipboard.writeText(CLABE); b.textContent = '✅ CLABE copiada'; } catch (e) { b.textContent = 'CLABE: ' + CLABE; }
+    setTimeout(() => { b.textContent = '📋 Copiar CLABE'; }, 2500);
+  });
+  $('pagoTransferencia').addEventListener('click', () => ponerPago('transferencia'));
   $('pagoTarjeta').addEventListener('click', () => ponerPago('tarjeta'));
   ponerPago(formaPago);
   $('btnConfirmar').addEventListener('click', confirmarPin);
@@ -1072,6 +1129,7 @@ function iniciar() {
   acomodarPin();
   if (!(window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function')) escucharBrujula();
   pedirGPS(true);
+  if (new URLSearchParams(location.search).get('ya') === '1') modoTaxiYa();
   if (navigator.onLine === false) mostrarMensaje('Sin internet. Puedes pedir por WhatsApp cuando vuelva la señal.');
   window.addEventListener('offline', () => mostrarMensaje('Sin internet. Puedes pedir por WhatsApp cuando vuelva la señal.'));
   window.addEventListener('online', () => { mostrarMensaje(''); recalcular(); });
