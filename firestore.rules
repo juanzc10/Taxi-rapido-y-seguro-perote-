@@ -53,6 +53,21 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Ubicación en vivo: solo mientras el taxista está en turno (estado libre/ocupado). La lee solo la central.
+    match /ubicaciones/{correo} {
+      allow read: if esCentral();
+      allow create, update: if esTaxista()
+        && request.auth.token.email == correo
+        && fichaTaxista().estado in ['libre', 'ocupado']
+        && request.resource.data.keys().hasOnly(['lat', 'lon', 'precision', 'actualizado'])
+        && request.resource.data.lat is number && request.resource.data.lat >= 17 && request.resource.data.lat <= 21
+        && request.resource.data.lon is number && request.resource.data.lon >= -99 && request.resource.data.lon <= -95
+        && (!('precision' in request.resource.data) || request.resource.data.precision is number)
+        && request.resource.data.actualizado == request.time;
+      allow delete: if esCentral()
+        || (request.auth != null && request.auth.token.email_verified == true && request.auth.token.email == correo);
+    }
+
     match /taxistas/{correo} {
       // La central registra, edita y borra taxistas. El taxista lee su ficha y solo cambia su "estado".
       allow read: if esCentral()

@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#1C1C1E">
 <meta name="robots" content="noindex">
 <title>Central Taxi Seguro Perote</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <style>
 :root{--bg:#1C1C1E;--card:#2C2C2E;--borde:#38383A;--txt:#fff;--txt2:#8E8E93;--verde:#34C759;--azul:#0A84FF;--rojo:#FF453A;--amar:#FFD60A}
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
@@ -46,6 +48,8 @@ input{background:var(--card);border:1px solid var(--borde);border-radius:10px;pa
 .taxi button{border:none;background:none;cursor:pointer;font-size:.95rem;padding:4px 6px;min-height:30px}
 .taxi .est{font-size:.75rem;color:var(--txt2)}
 .nuevo-taxi{display:flex;gap:8px}.nuevo-taxi input{flex:1}
+.mapaT{height:340px;border-radius:12px;margin-top:10px;background:#1C1C1E}
+.cerca{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#242426;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:.9rem}
 .vacio{color:var(--txt2);text-align:center;padding:40px 0}
 </style>
 </head>
@@ -85,6 +89,12 @@ input{background:var(--card);border:1px solid var(--borde);border-radius:10px;pa
       <button class="btn p" type="submit">Registrar</button>
     </form>
     <p id="regErr" style="color:#FFC9C5;font-size:.85rem;margin-top:6px"></p>
+  </details>
+  <details class="flota" id="mapaTaxis">
+    <summary style="cursor:pointer;font-weight:600">🗺️ Mapa de taxistas <small id="mapaRes" style="color:var(--txt2);font-weight:400"></small></summary>
+    <div class="mapaT" id="mapaT"></div>
+    <div id="cercanos"></div>
+    <p style="color:var(--txt2);font-size:.78rem;margin-top:8px;line-height:1.35">🟢 libre · 🔴 ocupado · ⚪ sin señal (más de 3 min) · 🟡 pedido pendiente · 🔵 pedido asignado. Solo aparecen taxistas en turno que abrieron su página de taxista.</p>
   </details>
   <div class="tabs" id="tabs"></div>
   <div id="lista"></div>
@@ -259,6 +269,7 @@ function pintar() {
   }
 }
 function pintarLista() {
+  window.__pedidos = pedidos; window.dispatchEvent(new CustomEvent('pedidos-central'));
   pintarFlota();
   document.querySelectorAll('#tabs .btn').forEach(b => b.classList.toggle('act', b.dataset.k === filtro));
   $('rPend').textContent = pedidos.filter(p => p.estado === 'pendiente').length;
@@ -346,6 +357,72 @@ fb().then(f => {
     catch (er) { $('regErr').textContent = 'No se pudo registrar: ' + er.message + ' (¿publicaste las reglas nuevas?)'; }
   };
 }).catch(() => {});
+</script>
+<script type="module">
+// Mapa de taxistas en vivo (ubicaciones/{correo}) y sugerencia del taxista libre más cercano. Independiente del script principal.
+import { fb } from './firebase-lib.js';
+const $ = id => document.getElementById(id);
+const VIEJO = 3 * 60000;   // sin señal pasados 3 min
+let mapa = null, capa = null, ajustado = false, fichas = {}, ubics = {}, f = null;
+const km = (a, b) => { const R = 6371, r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lon - a.lon) * r;
+  const x = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+const num = v => typeof v === 'number' && isFinite(v);
+function unidades() {
+  const ahora = Date.now();
+  return Object.entries(ubics).map(([correo, u]) => {
+    const fi = fichas[correo]; if (!fi || fi.activo !== true || !num(u.lat) || !num(u.lon)) return null;
+    const edad = ahora - u.ms, viejo = edad > VIEJO;
+    return { correo, nombre: fi.nombre, estado: viejo ? 'sinsenal' : (fi.estado || 'fuera'), lat: u.lat, lon: u.lon, edad };
+  }).filter(Boolean);
+}
+function hace(ms) { const m = Math.floor(ms / 60000); return m < 1 ? 'hace segundos' : 'hace ' + m + ' min'; }
+function pintar() {
+  const us = unidades(), peds = (window.__pedidos || []).filter(p => ['pendiente', 'asignado', 'encamino'].includes(p.estado));
+  const libres = us.filter(u => u.estado === 'libre');
+  $('mapaRes').textContent = us.length ? `· ${libres.length} libres de ${us.length} en línea` : '';
+  // Sugerencia: taxista libre más cercano para cada pedido pendiente.
+  const cont = $('cercanos'); cont.innerHTML = '';
+  peds.filter(p => p.estado === 'pendiente' && num(p.recogidaLat) && num(p.recogidaLon)).forEach(p => {
+    const fila = document.createElement('div'); fila.className = 'cerca';
+    const t = document.createElement('span');
+    const ord = libres.map(u => ({ u, d: km({ lat: p.recogidaLat, lon: p.recogidaLon }, u) })).sort((a, b) => a.d - b.d)[0];
+    t.textContent = '📍 ' + (p.nombre || 'Cliente') + ' · ' + (p.recogida || '').slice(0, 40) + (ord ? ' → 🚕 ' + ord.u.nombre + ' a ' + ord.d.toFixed(1) + ' km' : ' → sin taxistas libres en línea');
+    fila.appendChild(t);
+    if (ord && f) {
+      const b = document.createElement('button'); b.className = 'btn p'; b.textContent = 'Asignar a ' + ord.u.nombre;
+      b.onclick = async () => { b.disabled = true; try { await f.fs.updateDoc(f.fs.doc(f.db, 'pedidos', p.id), { taxista: ord.u.nombre, estado: 'asignado' }); } catch (e) { b.disabled = false; alert('No se pudo asignar: ' + e.message); } };
+      fila.appendChild(b);
+    }
+    cont.appendChild(fila);
+  });
+  if (!$('mapaTaxis').open || !window.L) return;
+  if (!mapa) { mapa = L.map('mapaT', { zoomControl: true }).setView([19.5617, -97.2425], 13); capa = L.layerGroup().addTo(mapa);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mapa); }
+  capa.clearLayers(); const pts = [];
+  const color = { libre: '#34C759', ocupado: '#FF453A', sinsenal: '#8E8E93', fuera: '#8E8E93' };
+  us.forEach(u => { pts.push([u.lat, u.lon]); L.circleMarker([u.lat, u.lon], { radius: 10, color: '#fff', weight: 2, fillColor: color[u.estado] || '#8E8E93', fillOpacity: 1 })
+    .bindTooltip(u.nombre + ' · ' + hace(u.edad), { permanent: true, direction: 'top', offset: [0, -8] }).addTo(capa); });
+  peds.forEach(p => { if (!num(p.recogidaLat) || !num(p.recogidaLon)) return; pts.push([p.recogidaLat, p.recogidaLon]);
+    L.circleMarker([p.recogidaLat, p.recogidaLon], { radius: 7, color: '#000', weight: 1, fillColor: p.estado === 'pendiente' ? '#FFD60A' : '#0A84FF', fillOpacity: .95 })
+      .bindTooltip((p.nombre || 'Cliente') + ' · ' + (p.estado === 'pendiente' ? 'pendiente' : p.taxista || 'asignado')).addTo(capa); });
+  if (!ajustado && pts.length) { mapa.fitBounds(pts, { padding: [30, 30], maxZoom: 16 }); ajustado = true; }
+}
+$('mapaTaxis').addEventListener('toggle', () => { if ($('mapaTaxis').open) setTimeout(() => { pintar(); if (mapa) mapa.invalidateSize(); }, 50); });
+window.addEventListener('pedidos-central', pintar);
+setInterval(pintar, 20000);   // refresca "hace X min" y detecta taxistas sin señal
+fb().then(fx => {
+  if (!fx) return; f = fx;
+  const { collection, onSnapshot } = f.fs; let b1 = null, b2 = null;
+  f.au.onAuthStateChanged(f.auth, u => {
+    if (b1) { b1(); b1 = null; } if (b2) { b2(); b2 = null; } fichas = {}; ubics = {};
+    if (!u) return;
+    b1 = onSnapshot(collection(f.db, 'taxistas'), snap => { fichas = {}; snap.docs.forEach(d => { fichas[d.id.toLowerCase()] = d.data(); }); pintar(); }, () => {});
+    b2 = onSnapshot(collection(f.db, 'ubicaciones'), snap => {
+      ubics = {}; snap.docs.forEach(d => { const x = d.data({ serverTimestamps: 'estimate' }); ubics[d.id.toLowerCase()] = { lat: x.lat, lon: x.lon, ms: x.actualizado && x.actualizado.toMillis ? x.actualizado.toMillis() : Date.now() }; });
+      pintar();
+    }, () => {});
+  });
+});
 </script>
 </body>
 </html>

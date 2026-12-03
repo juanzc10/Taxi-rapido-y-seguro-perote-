@@ -66,11 +66,13 @@ button{font:inherit;color:inherit}
   <div class="ficha">
     <div class="quien"><b id="miNombre"></b><small id="miUnidad"></small></div>
     <div class="estado" id="miEstado"></div>
+    <div class="estado" id="miUbic" style="color:var(--txt2)"></div>
     <div class="turno">
       <button class="btn libre" id="btnLibre">🟢 En turno / libre</button>
       <button class="btn fuera" id="btnFuera">⚪ Fuera de turno</button>
     </div>
   </div>
+  <p style="color:var(--txt2);font-size:.8rem;line-height:1.4;margin:0 0 12px">Mientras estés en turno, la central ve tu ubicación en el mapa. Mantén esta pantalla abierta: si el celular se bloquea, el GPS puede detenerse.</p>
   <div id="lista"></div>
 </section>
 
@@ -98,7 +100,7 @@ async function init() {
     try { await signInWithPopup(f.auth, new GoogleAuthProvider()); }
     catch (e) { $('errLogin').textContent = 'No se pudo iniciar sesión: ' + (e.code || e.message); }
   };
-  $('btnSalir').onclick = $('btnSalir2').onclick = () => signOut(f.auth);
+  $('btnSalir').onclick = $('btnSalir2').onclick = async () => { await detenerUbicacion(true); signOut(f.auth); };
   $('btnSonido').onclick = () => { sonido = !sonido; $('btnSonido').textContent = '🔔 ' + (sonido ? 'Sí' : 'No'); if (sonido) pitido(); };
   $('btnLibre').onclick = () => cambiarTurno('libre');
   $('btnFuera').onclick = () => {
@@ -124,12 +126,14 @@ function escucharFicha() {
     ficha = snap.exists() ? snap.data() : null;
     if (!ficha || ficha.activo !== true || !ficha.nombre) {
       if (bajaPedidos) { bajaPedidos(); bajaPedidos = null; nombreEscuchado = null; }
+      detenerUbicacion(true);
       $('correoSinReg').textContent = correo; vista('vistaSinRegistro'); return;
     }
     vista('vistaApp');
     $('miNombre').textContent = ficha.nombre;
     $('miUnidad').textContent = ficha.unidad ? 'Unidad ' + ficha.unidad : '';
     pintarTurno();
+    gestionarUbicacion();
     if (nombreEscuchado !== ficha.nombre) escucharPedidos(ficha.nombre);
   }, err => { $('correoSinReg').textContent = correo + ' (' + (err.code || err.message) + ')'; vista('vistaSinRegistro'); });
 }
@@ -147,6 +151,46 @@ function escucharPedidos(nombre) {
     if (nuevo) { if (sonido) pitido(); try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {} }
   }, err => { const l = $('lista'); l.innerHTML = ''; const d = document.createElement('div'); d.className = 'aviso'; d.textContent = 'No se pudieron leer tus viajes: ' + err.message; l.appendChild(d); });
 }
+/* ---------- Ubicación en vivo (solo en turno): ubicaciones/{correo}, la lee únicamente la central ---------- */
+let watchId = null, ultimaPos = null, ultimoEnvio = 0, wake = null;
+const metros = (a, b) => { const R = 6371000, r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lon - a.lon) * r;
+  const x = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+function gestionarUbicacion() {
+  const enTurno = ficha && ficha.activo === true && ficha.estado && ficha.estado !== 'fuera';
+  if (enTurno) iniciarUbicacion(); else detenerUbicacion(true);
+}
+function iniciarUbicacion() {
+  if (watchId !== null) return;
+  if (!navigator.geolocation) { $('miUbic').textContent = '📍 Este teléfono no permite compartir tu ubicación con la central.'; return; }
+  $('miUbic').textContent = '📍 Buscando tu ubicación para compartirla con la central…';
+  watchId = navigator.geolocation.watchPosition(enviarUbicacion, err => {
+    $('miUbic').textContent = err.code === 1
+      ? '📍 No diste permiso de ubicación. Actívalo en los ajustes del navegador para que la central te vea en el mapa.'
+      : '📍 No se encontró tu ubicación. Revisa que el GPS esté encendido.';
+  }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+  pedirPantalla();
+}
+async function enviarUbicacion(pos) {
+  const p = { lat: +pos.coords.latitude.toFixed(5), lon: +pos.coords.longitude.toFixed(5) };
+  const ahora = Date.now();
+  if (ultimaPos && ahora - ultimoEnvio < 10000 && metros(ultimaPos, p) < 25) return;
+  if (ultimaPos && ahora - ultimoEnvio < 4000) return;
+  ultimaPos = p; ultimoEnvio = ahora;
+  const { doc, setDoc, serverTimestamp } = f.fs;
+  try {
+    await setDoc(doc(f.db, 'ubicaciones', correo), { ...p, precision: Math.round(pos.coords.accuracy || 0), actualizado: serverTimestamp() });
+    $('miUbic').textContent = '📍 La central ve tu ubicación (se comparte solo mientras estás en turno).';
+  } catch (e) { $('miUbic').textContent = '📍 No se pudo enviar tu ubicación: ' + (e.code || e.message); }
+}
+async function detenerUbicacion(borrar) {
+  if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+  if (wake) { try { wake.release(); } catch (e) {} wake = null; }
+  ultimaPos = null;
+  if (borrar && f && correo) { try { await f.fs.deleteDoc(f.fs.doc(f.db, 'ubicaciones', correo)); } catch (e) {} }
+  const u = $('miUbic'); if (u) u.textContent = ficha && ficha.estado === 'fuera' ? '📍 Ubicación apagada: la central no te ve mientras estés fuera de turno.' : '';
+}
+async function pedirPantalla() { try { if ('wakeLock' in navigator && !wake) wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && watchId !== null) { wake = null; pedirPantalla(); } });
 const ms = t => t && t.toMillis ? t.toMillis() : Date.now();
 async function cambiarTurno(estado) {
   if (!ficha || ficha.estado === estado) return;
