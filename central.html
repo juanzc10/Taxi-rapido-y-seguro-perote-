@@ -2,27 +2,50 @@
 <html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#1C1C1E">
-<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex, nofollow">
 <title>Central Taxi Seguro Perote</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
+<link rel="preconnect" href="https://tile.openstreetmap.org">
+<link rel="dns-prefetch" href="https://www.gstatic.com">
+<link rel="dns-prefetch" href="https://firestore.googleapis.com">
+<!-- Igual que en la app del cliente: la hoja de Leaflet no bloquea la primera pintura. -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""></noscript>
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <style>
-:root{--bg:#1C1C1E;--card:#2C2C2E;--borde:#38383A;--txt:#fff;--txt2:#8E8E93;--verde:#34C759;--azul:#0A84FF;--rojo:#FF453A;--amar:#FFD60A}
+/* Mínimo de Leaflet 1.9.4 en línea, por si la hoja de unpkg tarda o no llega. */
+.leaflet-pane,.leaflet-tile,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-tile-container,
+.leaflet-pane>svg,.leaflet-pane>canvas,.leaflet-zoom-box,.leaflet-image-layer,.leaflet-layer{position:absolute;left:0;top:0}
+.leaflet-container{overflow:hidden;-webkit-tap-highlight-color:transparent}
+.leaflet-tile,.leaflet-marker-icon,.leaflet-marker-shadow{-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+.leaflet-tile{filter:inherit;visibility:hidden}
+.leaflet-tile-loaded{visibility:inherit}
+.leaflet-pane{z-index:400}
+.leaflet-map-pane canvas{z-index:100}.leaflet-map-pane svg{z-index:200}
+.leaflet-control-container{position:relative;z-index:800}
+.leaflet-bottom{position:absolute;bottom:0;z-index:1000;pointer-events:none}
+.leaflet-right{right:0}
+
+:root{--bg:#1C1C1E;--card:#2C2C2E;--borde:#38383A;--txt:#fff;--txt2:#9A9AA0;--verde:#34C759;--azul:#0A84FF;--azul-btn:#0A5CB8;--rojo:#FF453A;--amar:#FFD60A}
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 body{background:var(--bg);color:var(--txt);padding:12px;max-width:900px;margin:0 auto}
 [hidden]{display:none!important}
 h1{font-size:1.3rem}
 header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
-header h1{font-size:1.1rem;line-height:1.2}.tools{display:flex;gap:6px;flex-shrink:0}.btn.ico{width:42px;padding:8px 0;font-size:1.1rem}.btn.ico.off{opacity:.45}
+header h1{font-size:1.1rem;line-height:1.2}.tools{display:flex;gap:6px;flex-shrink:0}.btn.ico{width:44px;padding:8px 0;font-size:1.1rem}.btn.ico.off{opacity:.45}
 .alerta-c{position:fixed;left:10px;right:10px;top:10px;z-index:2000;max-width:520px;margin:0 auto;background:#5a2623;color:#FFD9D5;border-radius:14px;padding:12px 40px 12px 14px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.6)}
-.alerta-c button{position:absolute;top:6px;right:6px;width:32px;height:32px;border:none;background:none;color:inherit;font-size:1rem}
+.alerta-c button{position:absolute;top:4px;right:4px;width:40px;height:40px;border:none;background:none;color:inherit;font-size:1rem}
 .pago-c{font-size:.8rem;color:var(--txt2);margin-left:6px}
 .menu-msg{display:flex;flex-direction:column;gap:6px;flex-basis:100%}.menu-msg[hidden]{display:none}
 button,input{font:inherit;color:inherit}
-.btn{border:none;border-radius:10px;padding:10px 14px;background:#3A3A3C;cursor:pointer;min-height:42px}
-.btn.p{background:var(--azul)}.btn.v{background:var(--verde);color:#000}.btn.r{background:#5a2623}
+.btn{border:none;border-radius:10px;padding:10px 14px;background:#3A3A3C;cursor:pointer;min-height:44px}
+/* --azul-btn (más oscuro) para el fondo de los botones: el texto blanco sobre #0A84FF daba 3.6:1. */
+.btn.p{background:var(--azul-btn)}.btn.v{background:var(--verde);color:#000}.btn.r{background:#5a2623}
 input{background:var(--card);border:1px solid var(--borde);border-radius:10px;padding:10px 12px;width:100%}
 .login{max-width:340px;margin:60px auto;display:flex;flex-direction:column;gap:10px}
 .aviso{background:#3A1E1C;color:#FFC9C5;border-radius:12px;padding:14px;margin:12px 0;line-height:1.4}
@@ -30,7 +53,7 @@ input{background:var(--card);border:1px solid var(--borde);border-radius:10px;pa
 .res div{background:var(--card);border-radius:12px;padding:10px 14px;flex:1;min-width:120px}
 .res small{color:var(--txt2);display:block}.res b{font-size:1.3rem}
 .tabs{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto}
-.tabs .btn.act{background:var(--azul)}
+.tabs .btn.act{background:var(--azul-btn)}
 .pedido{background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px;border-left:5px solid var(--amar)}
 .pedido.asignado{border-color:var(--azul)}.aviso-tx{flex-basis:100%;font-size:.8rem;line-height:1.3;margin:-2px 0 2px}.aviso-tx:empty{display:none}.aviso-tx.ok{color:#30D158}.aviso-tx.mal{color:#FF9F0A}
 .pedido.encamino{border-color:#BF5AF2}.pedido.llego{border-color:#30D158;box-shadow:0 0 0 2px rgba(48,209,88,.35)}.pedido.terminado{border-color:var(--verde)}.pedido.cancelado{border-color:var(--rojo);opacity:.7}
@@ -51,7 +74,7 @@ input{background:var(--card);border:1px solid var(--borde);border-radius:10px;pa
 .taxi{display:flex;align-items:center;gap:6px;border-radius:20px;padding:6px 6px 6px 12px;background:#12301b;border:1px solid var(--verde);font-size:.92rem}
 .taxi.ocupado{background:#3a1d1b;border-color:var(--rojo)}
 .taxi.fuera{background:#2a2a2c;border-color:var(--borde);color:var(--txt2)}
-.taxi button{border:none;background:none;cursor:pointer;font-size:.95rem;padding:4px 6px;min-height:30px}
+.taxi button{border:none;background:none;cursor:pointer;font-size:.95rem;padding:4px 6px;min-height:36px;min-width:36px}
 .taxi .est{font-size:.75rem;color:var(--txt2)}
 .nuevo-taxi{display:flex;gap:8px}.nuevo-taxi input{flex:1}
 .mapaT{height:340px;border-radius:12px;margin-top:10px;background:#1C1C1E}

@@ -4,12 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#1C1C1E">
-<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex, nofollow">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="dns-prefetch" href="https://www.gstatic.com">
+<link rel="dns-prefetch" href="https://firestore.googleapis.com">
 <title>Taxista · Taxi Seguro Perote</title>
 <style>
-:root{--bg:#1C1C1E;--card:#2C2C2E;--borde:#38383A;--txt:#fff;--txt2:#8E8E93;--verde:#34C759;--azul:#0A84FF;--rojo:#FF453A;--amar:#FFD60A;--mor:#BF5AF2}
+/* --azul-btn y --mor-btn son versiones más oscuras, solo para el fondo de los botones:
+   el texto blanco sobre #0A84FF daba 3.6:1 y sobre #BF5AF2 3.5:1 (se leen mal al sol). */
+:root{--bg:#1C1C1E;--card:#2C2C2E;--borde:#38383A;--txt:#fff;--txt2:#9A9AA0;--verde:#34C759;--azul:#0A84FF;--azul-btn:#0A5CB8;--rojo:#FF453A;--amar:#FFD60A;--mor:#BF5AF2;--mor-btn:#9A3FD0}
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 body{background:var(--bg);color:var(--txt);padding:12px 16px calc(16px + env(safe-area-inset-bottom));max-width:600px;margin:0 auto}
 [hidden]{display:none!important}
@@ -17,7 +22,7 @@ h1{font-size:1.2rem}
 header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
 button{font:inherit;color:inherit}
 .btn{border:none;border-radius:12px;padding:12px 14px;background:#3A3A3C;cursor:pointer;min-height:48px;font-weight:600;text-decoration:none;color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center}
-.btn.p{background:var(--azul)}.btn.v{background:var(--verde);color:#000}.btn.m{background:var(--mor)}.btn.chico{min-height:38px;padding:8px 12px;font-weight:400}
+.btn.p{background:var(--azul-btn)}.btn.v{background:var(--verde);color:#000}.btn.m{background:var(--mor-btn)}.btn.chico{min-height:44px;padding:8px 12px;font-weight:400}
 .btn:disabled{opacity:.5;cursor:default}
 .login{max-width:340px;margin:60px auto;display:flex;flex-direction:column;gap:12px;text-align:center}
 .login p{color:var(--txt2);line-height:1.4}

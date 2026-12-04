@@ -5,12 +5,13 @@
   "description": "Pide tu taxi con un toque: toma tu ubicación y manda el pedido por WhatsApp.",
   "lang": "es-MX",
   "dir": "ltr",
-  "start_url": "./ya.html",
+  "start_url": "./index.html?ya=1",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#1C1C1E",
   "theme_color": "#1C1C1E",
+  "categories": ["travel", "navigation"],
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
