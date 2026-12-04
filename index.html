@@ -115,6 +115,7 @@ button{font:inherit;color:inherit}
 .seg a{color:#7CC4FF;text-decoration:underline}
 .seg.asignado,.seg.encamino,.seg.llego{background:#10331F}.seg.terminado{background:#1F3A24}.seg.cancelado{background:#3A1E1C}
 .seg .segCancelar{position:static;width:auto;height:auto;margin-top:8px;padding:7px 12px;border-radius:10px;background:rgba(255,255,255,.12);font-size:.85rem;font-weight:600}
+.seg .estrellas{display:flex;gap:4px;margin-top:8px}.seg .estrellas button{position:static;width:40px;height:40px;font-size:1.5rem;border-radius:10px;background:rgba(255,255,255,.1)}
 .seg button{position:absolute;top:4px;right:4px;width:36px;height:36px;border:none;background:none;font-size:1rem;color:inherit;cursor:pointer}
 .msg.info{background:#16304F;color:#CFE6FF}
 .msg button{position:absolute;top:4px;right:4px;width:36px;height:36px;border:none;background:none;font-size:1rem;color:inherit;cursor:pointer}
@@ -1160,7 +1161,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 window.puedeRecargar = () => !modoPin && !enviando && !puntos.destino && !new URLSearchParams(location.search).has('ya') && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
 </script>
 <script type="module">
-import { registrarPedido, seguirPedido, cancelarPedido, fb } from './firebase-lib.js';
+import { registrarPedido, seguirPedido, cancelarPedido, calificarPedido, fb } from './firebase-lib.js';
 window.registrarPedido = registrarPedido;
 // Seguimiento del pedido: al volver de WhatsApp el cliente ve si ya le asignaron taxista.
 (function seguimiento() {
@@ -1193,6 +1194,25 @@ window.registrarPedido = registrarPedido;
     const tx = lin.length ? lin.join(' · ') + '. Verifica el número y las placas antes de subir. ' : '';
     const t = $('segTexto'); t.textContent = tx;
     if (e[1]) { const s = document.createElement('span'); s.innerHTML = e[1]; t.appendChild(s); }
+    if (p.estado === 'terminado') {
+      const q = document.createElement('div');
+      if (p.calificacion) q.textContent = ' Calificaste tu viaje con ' + '⭐'.repeat(p.calificacion) + '. ¡Gracias!';
+      else {
+        q.textContent = ' ¿Cómo te fue con tu taxista?';
+        const fila = document.createElement('div'); fila.className = 'estrellas';
+        for (let n = 1; n <= 5; n++) {
+          const b = document.createElement('button'); b.type = 'button'; b.textContent = '☆'; b.setAttribute('aria-label', n + (n === 1 ? ' estrella' : ' estrellas'));
+          b.onmouseenter = () => [...fila.children].forEach((x, i) => { x.textContent = i < n ? '⭐' : '☆'; });
+          b.onclick = async () => {
+            [...fila.children].forEach((x, i) => { x.textContent = i < n ? '⭐' : '☆'; x.disabled = true; });
+            try { await calificarPedido(guardado.id, n); } catch (er) { [...fila.children].forEach(x => { x.disabled = false; }); alert('No se pudo enviar tu calificación.'); }
+          };
+          fila.appendChild(b);
+        }
+        q.appendChild(fila);
+      }
+      t.appendChild(q);
+    }
     if (['pendiente', 'asignado', 'encamino'].includes(p.estado)) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'segCancelar'; b.textContent = 'Cancelar pedido';
       b.onclick = async () => {

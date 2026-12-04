@@ -213,12 +213,23 @@ function pintarTurno() {
   $('btnLibre').classList.toggle('act', e === 'libre');
   $('btnFuera').classList.toggle('act', e === 'fuera');
 }
+// Al terminar pregunta cuánto se cobró (con la tarifa estimada ya escrita). Devuelve null si se cancela.
+function pedirCobrado(p) {
+  const v = prompt('¿Cuánto cobraste? (pesos)', p.tarifa ? String(p.tarifa) : '');
+  if (v === null) return null;
+  const n = Math.round(parseFloat(String(v).replace(/[^\d.]/g, '')));
+  if (!v.trim()) return {};
+  if (!isFinite(n) || n < 0 || n > 5000) { alert('Escribe solo el número, por ejemplo 45.'); return null; }
+  return { cobrado: n };
+}
 async function avanzar(p, estado, boton) {
   const { doc, updateDoc } = f.fs;
+  let extra = {};
+  if (estado === 'terminado') { extra = pedirCobrado(p); if (extra === null) return; }
   boton.disabled = true;
   try {
     if (estado === 'terminado') terminadosPorMi.add(p.id);
-    await updateDoc(doc(f.db, 'pedidos', p.id), { estado });
+    await updateDoc(doc(f.db, 'pedidos', p.id), { estado, ...extra });
     // Turno automático: ocupado mientras hay viaje; libre al terminar el último.
     const quedan = pedidos.filter(x => x.id !== p.id || estado !== 'terminado').length;
     const turno = estado === 'terminado' ? (quedan ? 'ocupado' : 'libre') : 'ocupado';
@@ -263,7 +274,7 @@ function pintar() {
     if (p.estado === 'pendiente') btn('✅ Aceptar viaje', 'p', 'asignado');
     if (p.estado === 'asignado') btn('🚕 Voy en camino', 'm', 'encamino');
     if (p.estado === 'asignado' || p.estado === 'encamino') btn('📍 Ya llegué', 'p', 'llego', '¿Avisar al cliente que ya llegaste?');
-    if (p.estado === 'asignado' || p.estado === 'encamino' || p.estado === 'llego') btn('🏁 Terminar viaje', 'v', 'terminado', '¿Terminar este viaje?');
+    if (p.estado === 'asignado' || p.estado === 'encamino' || p.estado === 'llego') btn('🏁 Terminar viaje', 'v', 'terminado');
     c.appendChild(ac); cont.appendChild(c);
   });
 }
