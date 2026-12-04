@@ -5,13 +5,17 @@ Web app para pedir taxi por WhatsApp con tarifa estimada. Sin claves ni costo: m
 ## Archivos
 - `index.html`: app principal (mapa, GPS, tarifa por km/minutos, pedido por WhatsApp).
 - `central.html`: panel de la central en tiempo real (pedidos, estados, taxista, total del día).
-- `taxista.html`: app del taxista (sus viajes en tiempo real, navegación, avanzar estado, turno).
+- `taxista.html`: app del taxista (sus viajes en tiempo real, navegación, avanzar estado, turno y ubicación en vivo mientras está en turno).
+- `ya.html` + `ya.webmanifest`: ícono **Taxi YA**, pide el taxi con un toque (abre `index.html?ya=1`, toma el GPS y manda el pedido a WhatsApp tras 4 s con botón Cancelar).
+- `privacidad.html`: aviso de privacidad.
 - `firebase-config.js`, `firebase-lib.js`, `firestore.rules`: conexión con Firebase.
 
 ## Configuración (en `index.html`)
 - Precios: objeto `TARIFA` (banderazo, km, minuto, mínimo, recargo nocturno).
 - Tarifas fijas por comunidad: `USAR_TARIFAS_FIJAS` y `TARIFAS_FIJAS`.
 - Número de WhatsApp: `NUMERO_WHATSAPP`. Base del taxi: `BASE`.
+- Formas de pago: objeto `PAGOS` (efectivo, transferencia, tarjeta). Datos de la cuenta para transferencias: `CLABE`, `BANCO`, `TITULAR`.
+- La tarjeta se cobra de forma manual (terminal o link de pago que manda la central por WhatsApp). La guía opcional para cobrar con Jelou está en `JELOU-PAGO.md`.
 - Destinos rápidos: arreglo `LUGARES`.
 
 ## Publicar
@@ -22,7 +26,7 @@ GitHub Pages: Settings › Pages › rama principal, carpeta raíz.
 2. Build › **Firestore Database** › crear base de datos (modo producción).
 3. Build › **Authentication** › Sign-in method › activa **Google**. La central entra con su cuenta de Google.
 4. En `firestore.rules` pon los correos de la central en `esCentral()` y pega todo en Firestore › Reglas › Publicar.
-5. Authentication › Settings › Authorized domains: agrega el dominio donde publiques la app (p. ej. `juanzc10.github.io`).
+5. Authentication › Settings › Authorized domains: agrega el dominio donde publiques la app (p. ej. `taxiperote.com.mx`, `www.taxiperote.com.mx` y `juanzc10.github.io`).
 6. Abre `central.html`, entra con Google con ese correo y deja la pestaña abierta: cada pedido nuevo suena y aparece al instante.
 
 ## Activar la app del taxista (`taxista.html`)
@@ -34,5 +38,16 @@ GitHub Pages: Settings › Pages › rama principal, carpeta raíz.
 
 Sin configurar Firebase, la app sigue funcionando: el pedido solo llega por WhatsApp.
 
+## Ubicación en vivo y mapa de la central
+- Requiere publicar `firestore.rules` completo (incluye la colección `ubicaciones`).
+- El taxista, en turno (libre/ocupado), comparte su GPS desde `taxista.html`; al salir de turno se borra. Debe dejar la pantalla abierta (iPhone detiene el GPS con la pantalla bloqueada).
+- En `central.html`, **🗺️ Mapa de taxistas** muestra libres, ocupados, sin señal (más de 3 min) y pedidos; para cada pedido pendiente sugiere al taxista libre más cercano con botón "Asignar".
+
+## Central: otras herramientas
+- **Alertas:** el pedido pendiente muestra su espera; a los 3 min se pone en rojo y el sonido se repite.
+- **Lista de taxistas** (libres / ocupados / fuera de turno) y botón **📲 Avisar por WhatsApp** con los datos del viaje. La lista local y los teléfonos se guardan en el aparato de la central.
+- **📊 Reporte:** viajes terminados y total por taxista (hoy, ayer, 7 días, mes), comisión opcional y descarga CSV. El monto es la tarifa estimada; la forma de pago no se guarda en el sistema.
+
 ## Instalar en el celular
 Abre la página en Chrome/Safari › menú › "Agregar a pantalla de inicio". Abre a pantalla completa y carga más rápido (manifest + service worker).
+Para el botón de un toque, agrega también `https://taxiperote.com.mx/ya.html` (queda como segundo ícono **Taxi YA**). Primero haz un pedido normal para que la app guarde tu nombre.
