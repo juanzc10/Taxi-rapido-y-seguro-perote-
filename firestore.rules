@@ -27,9 +27,10 @@ service cloud.firestore {
         || (antes == 'encamino' && despues == 'terminado');
     }
     function fichaValida(d) {
-      return d.keys().hasOnly(['nombre', 'unidad', 'activo', 'estado'])
+      return d.keys().hasOnly(['nombre', 'unidad', 'placas', 'activo', 'estado'])
         && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 60
         && (!('unidad' in d) || (d.unidad is string && d.unidad.size() <= 30))
+        && (!('placas' in d) || (d.placas is string && d.placas.size() <= 15))
         && d.activo is bool
         && d.estado in ['libre', 'ocupado', 'fuera'];
     }

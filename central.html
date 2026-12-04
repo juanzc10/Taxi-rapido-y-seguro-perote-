@@ -82,12 +82,13 @@ input{background:var(--card);border:1px solid var(--borde);border-radius:10px;pa
   <!-- App del taxista: registro de correos (bloque independiente; ver taxista.html) -->
   <details class="flota" id="regTaxistas">
     <summary style="cursor:pointer;font-weight:600">📱 App del taxista <small id="regRes" style="color:var(--txt2);font-weight:400"></small></summary>
-    <p style="color:var(--txt2);font-size:.85rem;margin:8px 0;line-height:1.35">Registra el correo de Google de cada taxista. Al asignar un pedido escribe el <b>nombre exactamente igual</b> para que le aparezca en <b>taxista.html</b>.</p>
+    <p style="color:var(--txt2);font-size:.85rem;margin:8px 0;line-height:1.35">Registra el correo de Google de cada taxista, con su <b>número de taxi y placas</b> (se las mandas al cliente al asignar). Para corregir datos, toca ✏️. Al asignar un pedido escribe el <b>nombre exactamente igual</b> para que le aparezca en <b>taxista.html</b>.</p>
     <div id="regLista"></div>
     <form id="regForm" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
       <input id="regCorreo" type="email" placeholder="correo@gmail.com" required maxlength="100" autocomplete="off" style="flex:2;min-width:180px">
       <input id="regNombre" placeholder="Nombre (igual que al asignar)" required maxlength="60" autocomplete="off" style="flex:2;min-width:150px">
-      <input id="regUnidad" placeholder="Unidad" maxlength="30" autocomplete="off" style="flex:1;min-width:80px">
+      <input id="regUnidad" placeholder="Taxi # (ej. 190)" maxlength="30" autocomplete="off" style="flex:1;min-width:90px">
+      <input id="regPlacas" placeholder="Placas (ej. ABC-123)" maxlength="15" autocomplete="off" style="flex:1;min-width:110px;text-transform:uppercase">
       <button class="btn p" type="submit">Registrar</button>
     </form>
     <p id="regErr" style="color:#FFC9C5;font-size:.85rem;margin-top:6px"></p>
@@ -219,6 +220,24 @@ function dato(padre, titulo, texto, lat, lon) {
   if (typeof lat === 'number' && typeof lon === 'number') { d.appendChild(document.createTextNode(' · ')); const a = document.createElement('a'); a.href = mapa(lat, lon); a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'ver mapa'; d.appendChild(a); }
   padre.appendChild(d);
 }
+// Número de taxi y placas del taxista (de su ficha en "App del taxista"); van en el pedido para que el cliente los vea.
+const datosTaxi = nombre => (window.__taxiDatos || {})[norm(nombre)] || null;
+const extraTaxi = nombre => { const d = datosTaxi(nombre); return { unidad: d ? d.unidad : '', placas: d ? d.placas : '' }; };
+function textoCliente(p) {
+  const d = datosTaxi(p.taxista) || {}, u = p.unidad || d.unidad, pl = p.placas || d.placas;
+  const l = [(p.nombre ? 'Hola ' + p.nombre + ', ya' : 'Hola, ya') + ' asignamos tu taxi 🚕', ''];
+  if (u) l.push('🔢 Taxi #' + u);
+  if (pl) l.push('🪪 Placas: ' + pl);
+  l.push('👤 Conductor: ' + p.taxista);
+  l.push('📍 Va en camino a: ' + (p.recogida || 'tu ubicación'));
+  l.push('', 'Verifica el número y las placas antes de subir. Taxi Seguro Perote.');
+  return l.join('\n');
+}
+async function copiarTexto(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
+  const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} a.remove(); return ok;
+}
 async function cambiar(p, estado, extra = {}) {
   const { doc, updateDoc } = f.fs;
   try { await updateDoc(doc(f.db, 'pedidos', p.id), { ...extra, estado }); } catch (e) { alert('No se pudo actualizar: ' + e.message); }
@@ -227,7 +246,7 @@ async function guardarTaxista(p, valor) {
   const { doc, updateDoc } = f.fs;
   const v = valor.trim().slice(0, 60);
   if (v === (p.taxista || '')) return;
-  try { await updateDoc(doc(f.db, 'pedidos', p.id), { taxista: v }); } catch (e) { alert('No se pudo guardar el taxista: ' + e.message); }
+  try { await updateDoc(doc(f.db, 'pedidos', p.id), { taxista: v, ...extraTaxi(v) }); } catch (e) { alert('No se pudo guardar el taxista: ' + e.message); }
 }
 function pintarFlota() {
   const activos = pedidos.filter(p => ['pendiente', 'asignado', 'encamino'].includes(p.estado) && norm(p.taxista));
@@ -322,7 +341,7 @@ function pintarLista() {
     const btn = (txt, cls, est) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = txt; b.onclick = () => {
       const tx = ti.value.trim().slice(0, 60);
       if (est === 'asignado' && !tx) { alert('Escribe el taxista o unidad antes de asignar.'); ti.focus(); return; }
-      cambiar(p, est, tx && tx !== (p.taxista || '') ? { taxista: tx } : {});   // el taxista escrito se guarda junto con el estado
+      cambiar(p, est, tx && (tx !== (p.taxista || '') || est === 'asignado') ? { taxista: tx, ...extraTaxi(tx) } : {});   // el taxista escrito se guarda junto con el estado
     }; ac.appendChild(b); };
     if (['pendiente', 'asignado', 'encamino'].includes(p.estado) && norm(p.taxista)) {
       const w = document.createElement('button'); w.className = 'btn v'; w.textContent = '📲 Avisar por WhatsApp';
@@ -333,6 +352,11 @@ function pintarLista() {
         pintar();
       };
       ac.appendChild(w);
+    }
+    if (['asignado', 'encamino'].includes(p.estado) && norm(p.taxista)) {
+      const cp = document.createElement('button'); cp.className = 'btn v'; cp.textContent = '📋 Copiar mensaje al cliente';
+      cp.onclick = async () => { const ok = await copiarTexto(textoCliente(p)); cp.textContent = ok ? '✅ Copiado: pégalo en el chat' : 'No se pudo copiar'; setTimeout(() => { cp.textContent = '📋 Copiar mensaje al cliente'; }, 2500); };
+      ac.appendChild(cp);
     }
     if (p.estado === 'pendiente') btn('Asignar', 'p', 'asignado');
     if (p.estado === 'asignado') btn('En camino', 'p', 'encamino');
@@ -357,24 +381,33 @@ fb().then(f => {
     if (u) baja = onSnapshot(collection(f.db, 'taxistas'), snap => pintar(snap.docs), err => { $('regErr').textContent = 'No se pudo leer taxistas: ' + err.message; });
   });
   function pintar(docs) {
+    const mapa = {}; docs.forEach(d => { const x = d.data(); if (x.nombre) mapa[x.nombre.trim().toLowerCase()] = { unidad: x.unidad || '', placas: x.placas || '' }; });
+    window.__taxiDatos = mapa; window.__taxiRegistrados = new Set(docs.map(d => d.id));
+    window.dispatchEvent(new Event('taxi-datos'));
     const cont = $('regLista'); cont.innerHTML = ''; $('regErr').textContent = '';
     $('regRes').textContent = docs.length ? '· ' + docs.length + ' registrados' : '';
     docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es')).forEach(t => {
       const c = document.createElement('div'); c.className = 'taxi' + (t.activo ? (t.estado === 'libre' ? '' : ' ' + (t.estado || 'fuera')) : ' fuera'); c.style.margin = '6px 0';
-      const n = document.createElement('span'); n.textContent = t.nombre + (t.unidad ? ' (U. ' + t.unidad + ')' : '');
+      const n = document.createElement('span'); n.textContent = t.nombre + (t.unidad || t.placas ? ' (Taxi ' + (t.unidad || '—') + (t.placas ? ' · ' + t.placas : ' · sin placas') + ')' : '');
       const e = document.createElement('span'); e.className = 'est'; e.textContent = t.id + ' · ' + (t.activo ? (ICONO[t.estado] || t.estado) : 'pausado');
       const a = document.createElement('button'); a.title = t.activo ? 'Pausar acceso' : 'Activar acceso'; a.textContent = t.activo ? '⏸️' : '▶️';
       a.onclick = () => updateDoc(doc(f.db, 'taxistas', t.id), { activo: !t.activo }).catch(er => alert('No se pudo cambiar: ' + er.message));
       const x = document.createElement('button'); x.title = 'Quitar registro'; x.textContent = '✕';
       x.onclick = () => { if (confirm('¿Quitar el acceso de ' + t.nombre + '?')) deleteDoc(doc(f.db, 'taxistas', t.id)).catch(er => alert('No se pudo quitar: ' + er.message)); };
-      c.append(n, e, a, x); cont.appendChild(c);
+      const ed = document.createElement('button'); ed.title = 'Editar datos'; ed.textContent = '✏️';
+      ed.onclick = () => { $('regCorreo').value = t.id; $('regNombre').value = t.nombre || ''; $('regUnidad').value = t.unidad || ''; $('regPlacas').value = t.placas || ''; $('regNombre').focus(); };
+      c.append(n, e, ed, a, x); cont.appendChild(c);
     });
   }
   $('regForm').onsubmit = async ev => {
     ev.preventDefault(); $('regErr').textContent = '';
-    const correo = $('regCorreo').value.trim().toLowerCase(), nombre = $('regNombre').value.trim().slice(0, 60), unidad = $('regUnidad').value.trim().slice(0, 30);
+    const correo = $('regCorreo').value.trim().toLowerCase(), nombre = $('regNombre').value.trim().slice(0, 60), unidad = $('regUnidad').value.trim().slice(0, 30), placas = $('regPlacas').value.trim().toUpperCase().slice(0, 15);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo) || !nombre) { $('regErr').textContent = 'Escribe un correo válido y el nombre.'; return; }
-    try { await setDoc(doc(f.db, 'taxistas', correo), { nombre, unidad, activo: true, estado: 'fuera' }); $('regForm').reset(); }
+    try {
+      if (window.__taxiRegistrados && window.__taxiRegistrados.has(correo)) await updateDoc(doc(f.db, 'taxistas', correo), { nombre, unidad, placas });   // ya existe: solo corrige datos, sin tocar turno ni acceso
+      else await setDoc(doc(f.db, 'taxistas', correo), { nombre, unidad, placas, activo: true, estado: 'fuera' });
+      $('regForm').reset();
+    }
     catch (er) { $('regErr').textContent = 'No se pudo registrar: ' + er.message + ' (¿publicaste las reglas nuevas?)'; }
   };
 }).catch(() => {});
