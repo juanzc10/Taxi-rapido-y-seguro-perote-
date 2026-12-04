@@ -24,6 +24,12 @@ export async function cancelarPedido(id) {
   const { doc, updateDoc } = f.fs;
   await updateDoc(doc(f.db, 'pedidos', id), { estado: 'cancelado', canceladoPor: 'cliente' });
 }
+// El cliente califica su viaje terminado (1 a 5).
+export async function calificarPedido(id, n) {
+  const f = await fb(); if (!f) throw new Error('sin conexión');
+  const { doc, updateDoc } = f.fs;
+  await updateDoc(doc(f.db, 'pedidos', id), { calificacion: n });
+}
 // Sigue un pedido en vivo (el cliente solo puede leer el suyo, por su código). Devuelve la función para dejar de seguirlo.
 export async function seguirPedido(id, alCambiar, alFallar) {
   const f = await fb(); if (!f) return () => {};

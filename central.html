@@ -122,7 +122,7 @@ input{background:var(--card);border:1px solid var(--borde);border-radius:10px;pa
       <button class="btn" id="repCsvResumen" type="button">⬇️ Resumen (Excel/CSV)</button>
       <button class="btn" id="repCsvViajes" type="button">⬇️ Todos los viajes (Excel/CSV)</button>
     </div>
-    <p style="color:var(--txt2);font-size:.78rem;margin-top:8px;line-height:1.35">Cuenta solo viajes <b>terminados</b>. El monto es la tarifa estimada de cada pedido; si el taxista cobró distinto, no se refleja. La forma de pago (efectivo, transferencia o tarjeta) no se guarda en el sistema: va solo en el mensaje de WhatsApp.</p>
+    <p style="color:var(--txt2);font-size:.78rem;margin-top:8px;line-height:1.35">Cuenta solo viajes <b>terminados</b>. El monto es lo que se anotó como cobrado al terminar; si no se anotó, la tarifa estimada. ⭐ es el promedio de las calificaciones de los clientes.</p>
   </details>
   <div class="tabs" id="tabs"></div>
   <div id="lista"></div>
@@ -135,6 +135,7 @@ const $ = id => document.getElementById(id);
 const ESTADOS = { pendiente: 'Pendiente', asignado: 'Asignado', encamino: 'En camino', llego: '📍 Ya llegó', terminado: 'Terminado', cancelado: 'Cancelado' };
 const FILTROS = [['activos', 'Activos'], ['terminado', 'Terminados'], ['cancelado', 'Cancelados'], ['todos', 'Todos']];
 const norm = t => (t || '').trim().toLowerCase();
+const montoDe = p => typeof p.cobrado === 'number' ? p.cobrado : (Number(p.tarifa) || 0);   // lo cobrado; si no se anotó, la tarifa estimada
 const PAGO_TXT = { efectivo: '· 💵 Efectivo', transferencia: '· 🏦 Transferencia', tarjeta: '· 💳 Tarjeta' };
 let flota = [], fuera = new Set(), tels = {};   // se guarda en este aparato (no requiere cambios en Firebase)
 try { flota = JSON.parse(localStorage.getItem('taxiFlota') || '[]'); fuera = new Set(JSON.parse(localStorage.getItem('taxiFuera') || '[]')); tels = JSON.parse(localStorage.getItem('taxiTels') || '{}') || {}; } catch (e) {}
@@ -397,7 +398,7 @@ function pintarLista() {
   $('rPend').textContent = pedidos.filter(p => p.estado === 'pendiente').length;
   const term = pedidos.filter(p => p.estado === 'terminado' && hoy(p.creado));
   $('rTerm').textContent = term.length;
-  $('rTotal').textContent = '$' + term.reduce((s, p) => s + (Number(p.tarifa) || 0), 0);
+  $('rTotal').textContent = '$' + term.reduce((s, p) => s + montoDe(p), 0);
   const lista = pedidos.filter(p => filtro === 'todos' || (filtro === 'activos' ? ['pendiente', 'asignado', 'encamino', 'llego'].includes(p.estado) : p.estado === filtro));
   const cont = $('lista'); cont.innerHTML = '';
   if (!lista.length) { const v = document.createElement('div'); v.className = 'vacio'; v.textContent = 'Sin pedidos'; cont.appendChild(v); actualizarEspera(); return; }
@@ -406,7 +407,9 @@ function pintarLista() {
     const top = document.createElement('div'); top.className = 'fila';
     const h = document.createElement('span'); h.className = 'hora';
     h.textContent = (p.creado && p.creado.toDate ? p.creado.toDate().toLocaleString('es-MX', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' }) : 'ahora') + ' · ' + (ESTADOS[p.estado] || p.estado) + (p.estado === 'cancelado' && p.canceladoPor === 'cliente' ? ' por el cliente' : '');
-    const t = document.createElement('span'); t.className = 'tarifa'; t.textContent = p.tarifa ? '$' + p.tarifa : 'tarifa por confirmar';
+    const t = document.createElement('span'); t.className = 'tarifa';
+    t.textContent = typeof p.cobrado === 'number' ? '$' + p.cobrado + ' cobrado' : p.tarifa ? '$' + p.tarifa : 'tarifa por confirmar';
+    if (p.calificacion) t.textContent += ' · ' + '⭐'.repeat(p.calificacion);
     if (PAGO_TXT[p.pago]) { const pg = document.createElement('span'); pg.className = 'pago-c'; pg.textContent = PAGO_TXT[p.pago]; h.appendChild(pg); }
     top.append(h, t); c.appendChild(top);
     if (p.estado === 'pendiente' && p.creado && p.creado.toDate) {
@@ -427,7 +430,15 @@ function pintarLista() {
       const c = canonTaxista(ti.value), tx = c.nombre;
       if (est === 'asignado' && !tx) { alert('Escribe el taxista o unidad antes de asignar.'); ti.focus(); return; }
       if (est === 'asignado' && c.hay && !c.registrado && !confirm('"' + tx + '" no está registrado con app.\n\nNo verá el viaje en su app y el cliente no recibirá número de taxi ni placas.\n\n¿Asignar de todos modos?')) { ti.focus(); return; }
-      cambiar(p, est, tx && (tx !== (p.taxista || '') || est === 'asignado') ? { taxista: tx, ...extraTaxi(tx) } : {});   // el taxista escrito se guarda junto con el estado
+      let monto = {};
+      if (est === 'terminado') {
+        const v = prompt('¿Cuánto se cobró? (pesos)', p.tarifa ? String(p.tarifa) : '');
+        if (v === null) return;
+        const n = Math.round(parseFloat(String(v).replace(/[^\d.]/g, '')));
+        if (v.trim() && (!isFinite(n) || n < 0 || n > 5000)) { alert('Escribe solo el número, por ejemplo 45.'); return; }
+        if (v.trim()) monto = { cobrado: n };
+      }
+      cambiar(p, est, { ...(tx && (tx !== (p.taxista || '') || est === 'asignado') ? { taxista: tx, ...extraTaxi(tx) } : {}), ...monto });   // el taxista escrito y el monto se guardan junto con el estado
     }; ac.appendChild(b); };
     if (['pendiente', 'asignado', 'encamino', 'llego'].includes(p.estado) && norm(p.taxista)) {
       // Un solo botón "Mensajes" que abre las dos opciones: al taxista (WhatsApp) y al cliente (copiar).
@@ -579,6 +590,7 @@ const $ = id => document.getElementById(id);
 const norm = t => (t || '').trim().toLowerCase();
 const peso = n => '$' + Math.round(n).toLocaleString('es-MX');
 const fechaCorta = d => d.toLocaleString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+const montoDe = p => typeof p.cobrado === 'number' ? p.cobrado : (Number(p.tarifa) || 0);
 let f = null, filas = [], resumen = [];
 try { $('repComision').value = localStorage.getItem('taxiComision') || ''; } catch (e) {}
 
@@ -612,20 +624,20 @@ function pintar(titulo) {
     if (p.estado === 'cancelado') { cancel++; return; }
     if (p.estado !== 'terminado') { abiertos++; return; }
     const k = norm(p.taxista) || '(sin taxista)';
-    const r = por.get(k) || { nombre: (p.taxista || '').trim() || '(sin taxista)', viajes: 0, total: 0 };
-    r.viajes++; r.total += Number(p.tarifa) || 0; por.set(k, r);
-    porPago[porPago[p.pago] !== undefined ? p.pago : ''] += Number(p.tarifa) || 0;
+    const r = por.get(k) || { nombre: (p.taxista || '').trim() || '(sin taxista)', viajes: 0, total: 0, est: 0, nEst: 0 };
+    r.viajes++; r.total += montoDe(p); if (p.calificacion) { r.est += p.calificacion; r.nEst++; } por.set(k, r);
+    porPago[porPago[p.pago] !== undefined ? p.pago : ''] += montoDe(p);
   });
-  resumen = [...por.values()].sort((a, b) => b.total - a.total).map(r => ({ ...r, prom: r.viajes ? r.total / r.viajes : 0, comision: r.total * com / 100 }));
+  resumen = [...por.values()].sort((a, b) => b.total - a.total).map(r => ({ ...r, prom: r.viajes ? r.total / r.viajes : 0, comision: r.total * com / 100, estrellas: r.nEst ? (r.est / r.nEst).toFixed(1) + ' (' + r.nEst + ')' : '—' }));
   const viajes = resumen.reduce((s, r) => s + r.viajes, 0), total = resumen.reduce((s, r) => s + r.total, 0);
   $('repTitulo').textContent = titulo;
   $('repTotales').innerHTML = '';
   [['Viajes terminados', viajes], ['Total cobrado', peso(total)], ['Promedio por viaje', viajes ? peso(total / viajes) : '—'], ['💵 Efectivo', peso(porPago.efectivo)], ['🏦 Transferencia', peso(porPago.transferencia)], ['💳 Tarjeta', peso(porPago.tarjeta)]].concat(porPago[''] ? [['Sin forma de pago', peso(porPago[''])]] : []).concat([['Cancelados', cancel], ['Sin terminar', abiertos]])
     .forEach(([t, v]) => { const d = document.createElement('div'); const s = document.createElement('small'); s.textContent = t; const b = document.createElement('b'); b.textContent = v; d.append(s, b); $('repTotales').appendChild(d); });
   const tb = $('repTabla'); tb.innerHTML = '';
-  const cab = document.createElement('tr'); ['Taxista', 'Viajes', 'Total', 'Promedio'].concat(com ? ['Comisión ' + com + '%'] : []).forEach(t => { const th = document.createElement('th'); th.textContent = t; cab.appendChild(th); }); tb.appendChild(cab);
-  if (!resumen.length) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 5; td.textContent = 'Sin viajes terminados en este periodo.'; td.style.color = 'var(--txt2)'; tr.appendChild(td); tb.appendChild(tr); }
-  resumen.forEach(r => { const tr = document.createElement('tr'); [r.nombre, r.viajes, peso(r.total), peso(r.prom)].concat(com ? [peso(r.comision)] : []).forEach((t, i) => { const td = document.createElement('td'); td.textContent = t; if (i) td.style.textAlign = 'right'; tr.appendChild(td); }); tb.appendChild(tr); });
+  const cab = document.createElement('tr'); ['Taxista', 'Viajes', 'Total', 'Promedio', '⭐'].concat(com ? ['Comisión ' + com + '%'] : []).forEach(t => { const th = document.createElement('th'); th.textContent = t; cab.appendChild(th); }); tb.appendChild(cab);
+  if (!resumen.length) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 6; td.textContent = 'Sin viajes terminados en este periodo.'; td.style.color = 'var(--txt2)'; tr.appendChild(td); tb.appendChild(tr); }
+  resumen.forEach(r => { const tr = document.createElement('tr'); [r.nombre, r.viajes, peso(r.total), peso(r.prom), r.estrellas].concat(com ? [peso(r.comision)] : []).forEach((t, i) => { const td = document.createElement('td'); td.textContent = t; if (i) td.style.textAlign = 'right'; tr.appendChild(td); }); tb.appendChild(tr); });
   $('repAcciones').hidden = false;
 }
 const csvCelda = v => { let s = String(v == null ? '' : v); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
@@ -637,9 +649,9 @@ function bajar(nombre, filasCsv) {
 $('repActualizar').onclick = cargar;
 $('repRango').onchange = cargar;
 $('repComision').oninput = () => { if (filas.length) pintar($('repTitulo').textContent); };
-$('repCsvResumen').onclick = () => bajar('resumen-taxistas.csv', [['Taxista', 'Viajes', 'Total', 'Promedio', 'Comision']].concat(resumen.map(r => [r.nombre, r.viajes, Math.round(r.total), Math.round(r.prom), Math.round(r.comision)])));
-$('repCsvViajes').onclick = () => bajar('viajes.csv', [['Fecha', 'Cliente', 'Taxista', 'Recogida', 'Destino', 'Tarifa', 'Pago', 'Estado']].concat(
-  filas.map(p => [p.creado && p.creado.toDate ? p.creado.toDate().toLocaleString('es-MX') : '', p.nombre, p.taxista, p.recogida, p.destino, p.tarifa || '', p.pago || '', p.estado + (p.canceladoPor === 'cliente' ? ' (cliente)' : '')])));
+$('repCsvResumen').onclick = () => bajar('resumen-taxistas.csv', [['Taxista', 'Viajes', 'Total', 'Promedio', 'Calificacion', 'Comision']].concat(resumen.map(r => [r.nombre, r.viajes, Math.round(r.total), Math.round(r.prom), r.nEst ? (r.est / r.nEst).toFixed(1) : '', Math.round(r.comision)])));
+$('repCsvViajes').onclick = () => bajar('viajes.csv', [['Fecha', 'Cliente', 'Taxista', 'Recogida', 'Destino', 'Tarifa', 'Cobrado', 'Pago', 'Calificacion', 'Estado']].concat(
+  filas.map(p => [p.creado && p.creado.toDate ? p.creado.toDate().toLocaleString('es-MX') : '', p.nombre, p.taxista, p.recogida, p.destino, p.tarifa || '', typeof p.cobrado === 'number' ? p.cobrado : '', p.pago || '', p.calificacion || '', p.estado + (p.canceladoPor === 'cliente' ? ' (cliente)' : '')])));
 $('reporte').addEventListener('toggle', () => { if ($('reporte').open && !filas.length) cargar(); });
 fb().then(fx => { f = fx; });
 </script>

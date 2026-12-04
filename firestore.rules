@@ -52,15 +52,22 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'canceladoPor'])
         && request.resource.data.estado == 'cancelado'
         && request.resource.data.canceladoPor == 'cliente';
+      // El cliente califica su viaje terminado (una sola vez, de 1 a 5).
+      allow update: if resource.data.estado == 'terminado' && !('calificacion' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['calificacion'])
+        && request.resource.data.calificacion is int
+        && request.resource.data.calificacion >= 1 && request.resource.data.calificacion <= 5;
       // El cliente sigue su pedido leyéndolo por su código (id aleatorio de 20 caracteres); no puede listar pedidos.
       allow get: if true;
       // Solo la central (correos de la lista) puede ver y cambiar pedidos.
       allow read, update: if esCentral();
-      // El taxista solo ve sus pedidos y solo puede avanzar su "estado".
+      // El taxista solo ve sus pedidos, avanza su "estado" y, al terminar, anota lo que cobró.
       allow read: if esMiPedido();
       allow update: if esMiPedido()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado'])
-        && avanceValido(resource.data.estado, request.resource.data.estado);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'cobrado'])
+        && avanceValido(resource.data.estado, request.resource.data.estado)
+        && (!('cobrado' in request.resource.data) || (request.resource.data.estado == 'terminado'
+            && request.resource.data.cobrado is number && request.resource.data.cobrado >= 0 && request.resource.data.cobrado <= 5000));
       allow delete: if false;
     }
 

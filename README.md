@@ -8,6 +8,7 @@ Web app para pedir taxi por WhatsApp con tarifa estimada. Sin claves ni costo: m
 - `taxista.html`: app del taxista (sus viajes en tiempo real, navegación, avanzar estado, turno y ubicación en vivo mientras está en turno).
 - `ya.html` + `ya.webmanifest`: ícono **Taxi YA**, pide el taxi con un toque (abre `index.html?ya=1`, toma el GPS y manda el pedido a WhatsApp tras 4 s con botón Cancelar).
 - `privacidad.html`: aviso de privacidad.
+- `actualizar.js`: actualización automática de las tres apps (ver abajo).
 - `firebase-config.js`, `firebase-lib.js`, `firestore.rules`: conexión con Firebase.
 
 ## Configuración (en `index.html`)
@@ -31,9 +32,9 @@ GitHub Pages: Settings › Pages › rama principal, carpeta raíz.
 
 ## Activar la app del taxista (`taxista.html`)
 1. Publica las reglas nuevas: copia todo `firestore.rules` en Firestore › Reglas › Publicar (agregan la colección `taxistas`).
-2. En `central.html` abre **📱 App del taxista** y registra a cada taxista con su **correo de Google**, su **nombre** y su unidad.
-3. Al asignar un pedido, escribe en "Taxista / unidad" el **nombre exactamente igual** al registrado (mayúsculas y espacios cuentan).
-4. El taxista abre `https://taxiperote.com.mx/taxista.html` en su celular, entra con Google y lo agrega a la pantalla de inicio. Ve solo sus viajes activos, abre la ruta en Google Maps o Waze, marca *Voy en camino* / *Terminar viaje* y cambia su turno (libre / fuera de turno). La central ve ese estado en la lista de registrados.
+2. En `central.html` abre **📱 App del taxista** y registra a cada taxista con su **correo de Google**, su **nombre**, su **número de taxi** y sus **placas** (✏️ para corregir).
+3. Al asignar un pedido escribe el nombre o el número de taxi ("190", "Taxi 190"): central lo busca, muestra ✅ con taxi y placas y guarda el nombre exacto de la ficha. Si no coincide, avisa ⚠️ y pide confirmar.
+4. El taxista abre `https://taxiperote.com.mx/taxista.html` en su celular, entra con Google y lo agrega a la pantalla de inicio. Ve solo sus viajes activos, abre la ruta en Google Maps o Waze, marca *Voy en camino*, *📍 Ya llegué* y *Terminar viaje* (anota lo que cobró) y cambia su turno. Si la central o el cliente cancelan su viaje, recibe aviso con sonido.
 5. Para quitarle el acceso: ⏸️ (pausar) o ✕ (borrar) en la misma sección. El taxista nunca puede cancelar pedidos ni cambiar otros datos.
 
 Sin configurar Firebase, la app sigue funcionando: el pedido solo llega por WhatsApp.
@@ -44,9 +45,20 @@ Sin configurar Firebase, la app sigue funcionando: el pedido solo llega por What
 - En `central.html`, **🗺️ Mapa de taxistas** muestra libres, ocupados, sin señal (más de 3 min) y pedidos; para cada pedido pendiente sugiere al taxista libre más cercano con botón "Asignar".
 
 ## Central: otras herramientas
-- **Alertas:** el pedido pendiente muestra su espera; a los 3 min se pone en rojo y el sonido se repite.
-- **Lista de taxistas** (libres / ocupados / fuera de turno) y botón **📲 Avisar por WhatsApp** con los datos del viaje. La lista local y los teléfonos se guardan en el aparato de la central.
-- **📊 Reporte:** viajes terminados y total por taxista (hoy, ayer, 7 días, mes), comisión opcional y descarga CSV. El monto es la tarifa estimada; la forma de pago no se guarda en el sistema.
+- **Alertas:** el pedido pendiente muestra su espera; a los 3 min se pone en rojo y el sonido se repite. También suena cuando el taxista marca *Ya llegué* y cuando un cliente cancela.
+- **🔔 / 🔆:** sonido y pantalla siempre encendida (con la pantalla apagada el celular pausa la página y no suena). Vibra con cada aviso.
+- **Lista de taxistas:** libres / ocupados / fuera de turno. Los registrados con app (📱) se comparten entre aparatos (turno, teléfono, taxi); los demás se guardan en el aparato. 📞 para llamar o mandar WhatsApp.
+- **📲 Mensajes** en cada pedido: mandar el viaje al taxista por WhatsApp y copiar el mensaje para el cliente (taxi, placas, conductor) o el aviso de "ya llegó".
+- **📊 Reporte:** viajes terminados por taxista (hoy, ayer, 7 días, mes), total por forma de pago, calificación promedio ⭐, comisión opcional y descarga CSV. El monto es lo anotado como cobrado al terminar; si no se anotó, la tarifa estimada.
+
+## Lo que ve el cliente
+- Al volver de WhatsApp, un aviso en vivo: recibido → taxi asignado (taxi, placas, conductor) → en camino → ya llegó → terminado.
+- Puede **cancelar** mientras el taxi no ha llegado y **calificar** el viaje (1 a 5 ⭐) al terminar.
+- La forma de pago elegida se guarda en el pedido.
+
+## Actualización automática
+- Las tres apps revisan si hay versión nueva al volver a abrirse, al recuperar internet y cada 5 minutos, y se recargan solas cuando es seguro (sin viaje activo, sin pedido a medias); si no, muestran "Hay una versión nueva · Actualizar".
+- **Al publicar cambios, sube `VERSION` en `sw.js`.** Si cambias `firestore.rules`, publícalas en Firebase **antes** de subir el código.
 
 ## Instalar en el celular
 Abre la página en Chrome/Safari › menú › "Agregar a pantalla de inicio". Abre a pantalla completa y carga más rápido (manifest + service worker).
