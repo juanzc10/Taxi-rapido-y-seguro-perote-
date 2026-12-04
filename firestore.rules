@@ -43,6 +43,8 @@ service cloud.firestore {
         && request.resource.data.recogida is string && request.resource.data.recogida.size() < 300
         && (!('nombre' in request.resource.data) || request.resource.data.nombre.size() < 80)
         && (!('referencia' in request.resource.data) || request.resource.data.referencia.size() < 200);
+      // El cliente sigue su pedido leyéndolo por su código (id aleatorio de 20 caracteres); no puede listar pedidos.
+      allow get: if true;
       // Solo la central (correos de la lista) puede ver y cambiar pedidos.
       allow read, update: if esCentral();
       // El taxista solo ve sus pedidos y solo puede avanzar su "estado".
