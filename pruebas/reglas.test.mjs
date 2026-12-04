@@ -263,6 +263,23 @@ describe('pedidos · central', () => {
     await assertSucceeds(updateDoc(doc(central, 'pedidos', 'pLlego1'), { estado: 'terminado', cobrado: 60 }));
   });
 
+  it('puede capturar un pedido manual (llamada) pendiente o ya asignado', async () => {
+    await assertSucceeds(addDoc(collection(central, 'pedidos'), { origen: 'llamada', recogida: 'Calle Madero 12', nombre: 'Ana', pago: 'efectivo', tarifa: 50, estado: 'pendiente', creado: serverTimestamp() }));
+    await assertSucceeds(addDoc(collection(central, 'pedidos'), { origen: 'whatsapp', recogida: 'Centro', estado: 'asignado', taxista: N1, unidad: '190', placas: 'ABC-123', creado: serverTimestamp() }));
+  });
+
+  it('pedido manual: NO sin recogida, NO asignado sin taxista, NO con origen inventado', async () => {
+    await assertFails(addDoc(collection(central, 'pedidos'), { origen: 'llamada', recogida: '', estado: 'pendiente', creado: serverTimestamp() }));
+    await assertFails(addDoc(collection(central, 'pedidos'), { origen: 'llamada', recogida: 'Centro', estado: 'asignado', creado: serverTimestamp() }));
+    await assertFails(addDoc(collection(central, 'pedidos'), { origen: 'radio', recogida: 'Centro', estado: 'pendiente', creado: serverTimestamp() }));
+    await assertFails(addDoc(collection(central, 'pedidos'), { origen: 'llamada', recogida: 'Centro', estado: 'terminado', creado: serverTimestamp() }));
+  });
+
+  it('un cliente anónimo NO puede crear pedidos como si fueran de la central', async () => {
+    await assertFails(addDoc(collection(anon, 'pedidos'), { origen: 'llamada', recogida: 'Centro', estado: 'asignado', taxista: N1, creado: serverTimestamp() }));
+    await assertFails(addDoc(collection(t1, 'pedidos'), { origen: 'llamada', recogida: 'Centro', estado: 'asignado', taxista: N1, creado: serverTimestamp() }));
+  });
+
   it('NO puede borrar pedidos (el historial del reporte queda intacto)', async () => {
     await assertFails(deleteDoc(doc(central, 'pedidos', 'pTerminado1')));
   });

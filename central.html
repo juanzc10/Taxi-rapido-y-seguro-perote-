@@ -40,6 +40,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:8px;mar
 header h1{font-size:1.1rem;line-height:1.2}.tools{display:flex;gap:6px;flex-shrink:0}.btn.ico{width:44px;padding:8px 0;font-size:1.1rem}.btn.ico.off{opacity:.45}
 .alerta-c{position:fixed;left:10px;right:10px;top:10px;z-index:2000;max-width:520px;margin:0 auto;background:#5a2623;color:#FFD9D5;border-radius:14px;padding:12px 40px 12px 14px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.6)}
 .alerta-c button{position:absolute;top:4px;right:4px;width:40px;height:40px;border:none;background:none;color:inherit;font-size:1rem}
+.form-pedido{display:flex;flex-direction:column;gap:8px;margin-top:10px}.form-pedido input,.form-pedido select{width:100%;min-width:0}.fila-np{display:flex;gap:8px}.fila-np>*{flex:1}
 .pago-c{font-size:.8rem;color:var(--txt2);margin-left:6px}
 .menu-msg{display:flex;flex-direction:column;gap:6px;flex-basis:100%}.menu-msg[hidden]{display:none}
 button,input{font:inherit;color:inherit}
@@ -102,6 +103,26 @@ input{background:var(--card);border:1px solid var(--borde);border-radius:10px;pa
     <div title="Viajes terminados de los pedidos hechos hoy (solo de los últimos 100 pedidos). Para el total exacto usa 📊 Reporte."><small>Terminados hoy</small><b id="rTerm">0</b></div>
     <div title="Suma de lo cobrado en los viajes terminados que se pidieron hoy (solo de los últimos 100 pedidos). Para el total exacto usa 📊 Reporte."><small>Cobrado hoy</small><b id="rTotal">$0</b></div>
   </div>
+  <!-- Pedido manual: para los que llegan por llamada, WhatsApp o en persona -->
+  <details class="flota" id="nuevoPedido">
+    <summary><h2 style="display:inline">➕ Nuevo pedido <small>(llamada o WhatsApp)</small></h2></summary>
+    <form id="formPedido" class="form-pedido" autocomplete="off">
+      <div class="fila-np">
+        <select id="npOrigen" aria-label="Cómo llegó el pedido"><option value="llamada">📞 Llamada</option><option value="whatsapp">💬 WhatsApp</option><option value="persona">🙋 En persona</option></select>
+        <input id="npNombre" placeholder="Nombre del cliente" maxlength="79">
+      </div>
+      <input id="npRecogida" placeholder="Dónde recoger * (calle, colonia)" maxlength="299" required>
+      <input id="npReferencia" placeholder="Referencia (casa azul, frente a la tienda…)" maxlength="199">
+      <input id="npDestino" placeholder="Destino (opcional)" maxlength="299">
+      <div class="fila-np">
+        <input id="npTarifa" type="number" inputmode="numeric" min="0" max="5000" step="1" placeholder="Tarifa $ (opcional)">
+        <select id="npPago" aria-label="Forma de pago"><option value="efectivo">💵 Efectivo</option><option value="transferencia">🏦 Transferencia</option><option value="tarjeta">💳 Tarjeta</option></select>
+      </div>
+      <input id="npTaxista" list="listaTaxis" placeholder="Taxista o número de taxi (vacío = queda pendiente)" maxlength="60">
+      <div id="npAviso" class="aviso-tx"></div>
+      <button class="btn p" type="submit" id="npCrear">Crear pedido</button>
+    </form>
+  </details>
   <div class="flota">
     <h2>🚕 Taxistas <small id="flotaRes"></small></h2>
     <div class="taxis" id="taxis"></div>
@@ -160,6 +181,7 @@ const FILTROS = [['activos', 'Activos'], ['terminado', 'Terminados'], ['cancelad
 const norm = t => (t || '').trim().toLowerCase();
 const montoDe = p => typeof p.cobrado === 'number' ? p.cobrado : (Number(p.tarifa) || 0);   // lo cobrado; si no se anotó, la tarifa estimada
 const PAGO_TXT = { efectivo: '· 💵 Efectivo', transferencia: '· 🏦 Transferencia', tarjeta: '· 💳 Tarjeta' };
+const ORIGEN_TXT = { llamada: '· 📞 Llamada', whatsapp: '· 💬 WhatsApp', persona: '· 🙋 En persona' };
 let flota = [], fuera = new Set(), tels = {};   // se guarda en este aparato (no requiere cambios en Firebase)
 try { flota = JSON.parse(localStorage.getItem('taxiFlota') || '[]'); fuera = new Set(JSON.parse(localStorage.getItem('taxiFuera') || '[]')); tels = JSON.parse(localStorage.getItem('taxiTels') || '{}') || {}; } catch (e) {}
 const guardarFlota = () => { try { localStorage.setItem('taxiFlota', JSON.stringify(flota)); localStorage.setItem('taxiFuera', JSON.stringify([...fuera])); localStorage.setItem('taxiTels', JSON.stringify(tels)); } catch (e) {} };
@@ -210,6 +232,7 @@ async function init() {
     return;
   }
   const { onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut } = f.au;
+  iniciarPedidoManual();
   $('btnEntrar').onclick = async () => {
     $('errLogin').textContent = '';
     try { await signInWithPopup(f.auth, new GoogleAuthProvider()); }
@@ -333,6 +356,40 @@ function canonTaxista(valor) {
   return x ? { nombre: x.nombre, registrado: true, hay: true, listo, varios: [], ficha: x }
     : { nombre: String(valor).trim().slice(0, 60), registrado: false, hay: fichas.length > 0, listo, varios: porTaxi.length > 1 ? porTaxi : [] };
 }
+// Pedido manual: la central lo captura y queda en el sistema (app del taxista, aviso de llegada y reporte).
+function iniciarPedidoManual() {
+  const fp = $('formPedido'); if (!fp || fp.dataset.listo) return; fp.dataset.listo = '1';
+  $('npTaxista').addEventListener('input', () => avisoTaxista($('npTaxista').value, $('npAviso')));
+  fp.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!f) { alert('Todavía no hay conexión con Firebase.'); return; }
+    const txt = (id, max) => $(id).value.trim().slice(0, max);
+    const recogida = txt('npRecogida', 299);
+    if (!recogida) { alert('Escribe dónde recoger al cliente.'); $('npRecogida').focus(); return; }
+    const d = { origen: $('npOrigen').value, recogida, pago: $('npPago').value, estado: 'pendiente', creado: f.fs.serverTimestamp() };
+    const nombre = txt('npNombre', 79), ref = txt('npReferencia', 199), dest = txt('npDestino', 299);
+    if (nombre) d.nombre = nombre; if (ref) d.referencia = ref; if (dest) d.destino = dest;
+    const tv = $('npTarifa').value.trim();
+    if (tv) { const n = Math.round(Number(tv)); if (!isFinite(n) || n < 0 || n > 5000) { alert('La tarifa debe ser un número entre 0 y 5000.'); return; } d.tarifa = n; }
+    const tx = $('npTaxista').value.trim();
+    if (tx) {
+      const c = canonTaxista(tx);
+      if (!c.listo) { alert('Espera a que cargue la lista de taxistas.'); return; }
+      if (c.varios.length) { alert('Hay varios taxistas con ese taxi. Escribe el nombre.'); return; }
+      if (c.hay && !c.registrado && !confirm('"' + c.nombre + '" no está registrado con app: no verá el viaje en su app.\n\n¿Crear el pedido asignado a él de todos modos?')) return;
+      d.taxista = c.nombre; d.estado = 'asignado';
+      const x = extraTaxi(c.nombre); if (x.unidad) d.unidad = x.unidad; if (x.placas) d.placas = x.placas;
+    }
+    const b = $('npCrear'); b.disabled = true; b.textContent = 'Creando…';
+    try {
+      await f.fs.addDoc(f.fs.collection(f.db, 'pedidos'), d);
+      fp.reset(); $('npAviso').textContent = ''; $('npAviso').className = 'aviso-tx';
+      $('nuevoPedido').open = false;
+      b.textContent = '✅ Pedido creado'; setTimeout(() => { b.textContent = 'Crear pedido'; }, 2000);
+    } catch (er) { b.textContent = 'Crear pedido'; alert('No se pudo crear el pedido: ' + er.message + ' (¿publicaste las reglas nuevas?)'); }
+    finally { b.disabled = false; }
+  });
+}
 function avisoTaxista(valor, el) {
   const c = canonTaxista(valor);
   el.className = 'aviso-tx';
@@ -444,6 +501,7 @@ function pintarLista() {
     t.textContent = typeof p.cobrado === 'number' ? '$' + p.cobrado + ' cobrado' : p.tarifa ? '$' + p.tarifa : 'tarifa por confirmar';
     if (p.calificacion) t.textContent += ' · ' + '⭐'.repeat(p.calificacion);
     if (PAGO_TXT[p.pago]) { const pg = document.createElement('span'); pg.className = 'pago-c'; pg.textContent = PAGO_TXT[p.pago]; h.appendChild(pg); }
+    if (ORIGEN_TXT[p.origen]) { const og = document.createElement('span'); og.className = 'pago-c'; og.textContent = ORIGEN_TXT[p.origen]; h.appendChild(og); }
     top.append(h, t); c.appendChild(top);
     if (p.estado === 'pendiente' && p.creado && p.creado.toDate) {
       const w = document.createElement('div'); w.className = 'dato espera'; w.dataset.t = p.creado.toDate().getTime(); c.appendChild(w);
