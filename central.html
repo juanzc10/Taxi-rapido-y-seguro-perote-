@@ -50,6 +50,8 @@ input{background:var(--card);border:1px solid var(--borde);border-radius:10px;pa
 .nuevo-taxi{display:flex;gap:8px}.nuevo-taxi input{flex:1}
 .mapaT{height:340px;border-radius:12px;margin-top:10px;background:#1C1C1E}
 .cerca{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#242426;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:.9rem}
+.rep-tot{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.rep-tot div{background:#242426;border-radius:10px;padding:8px 12px;flex:1;min-width:110px}.rep-tot small{color:var(--txt2);display:block;font-size:.72rem}.rep-tot b{font-size:1.1rem}
+#repTabla{width:100%;border-collapse:collapse;font-size:.92rem}#repTabla th{color:var(--txt2);font-weight:400;font-size:.75rem;text-align:right;padding:6px 4px}#repTabla th:first-child{text-align:left}#repTabla td{padding:8px 4px;border-top:1px solid var(--borde)}
 .vacio{color:var(--txt2);text-align:center;padding:40px 0}
 </style>
 </head>
@@ -95,6 +97,25 @@ input{background:var(--card);border:1px solid var(--borde);border-radius:10px;pa
     <div class="mapaT" id="mapaT"></div>
     <div id="cercanos"></div>
     <p style="color:var(--txt2);font-size:.78rem;margin-top:8px;line-height:1.35">🟢 libre · 🔴 ocupado · ⚪ sin señal (más de 3 min) · 🟡 pedido pendiente · 🔵 pedido asignado. Solo aparecen taxistas en turno que abrieron su página de taxista.</p>
+  </details>
+  <details class="flota" id="reporte">
+    <summary style="cursor:pointer;font-weight:600">📊 Reporte de viajes y cobros</summary>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center">
+      <select id="repRango" style="background:var(--card);color:var(--txt);border:1px solid var(--borde);border-radius:10px;padding:10px;font:inherit">
+        <option value="hoy">Hoy</option><option value="ayer">Ayer</option><option value="7">Últimos 7 días</option><option value="mes">Este mes</option><option value="mesp">Mes pasado</option>
+      </select>
+      <input id="repComision" type="number" min="0" max="100" step="0.5" placeholder="Comisión % (opcional)" style="flex:1;min-width:150px">
+      <button class="btn" id="repActualizar" type="button">🔄 Actualizar</button>
+    </div>
+    <p id="repMsg" style="color:#FFC9C5;font-size:.85rem;margin-top:6px"></p>
+    <h3 id="repTitulo" style="font-size:.95rem;margin-top:8px"></h3>
+    <div class="rep-tot" id="repTotales"></div>
+    <table id="repTabla"></table>
+    <div id="repAcciones" hidden style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+      <button class="btn" id="repCsvResumen" type="button">⬇️ Resumen (Excel/CSV)</button>
+      <button class="btn" id="repCsvViajes" type="button">⬇️ Todos los viajes (Excel/CSV)</button>
+    </div>
+    <p style="color:var(--txt2);font-size:.78rem;margin-top:8px;line-height:1.35">Cuenta solo viajes <b>terminados</b>. El monto es la tarifa estimada de cada pedido; si el taxista cobró distinto, no se refleja. La forma de pago (efectivo, transferencia o tarjeta) no se guarda en el sistema: va solo en el mensaje de WhatsApp.</p>
   </details>
   <div class="tabs" id="tabs"></div>
   <div id="lista"></div>
@@ -423,6 +444,76 @@ fb().then(fx => {
     }, () => {});
   });
 });
+</script>
+<script type="module">
+// Reporte de viajes y cobros por taxista (solo lectura de pedidos). Independiente del script principal.
+import { fb } from './firebase-lib.js';
+const $ = id => document.getElementById(id);
+const norm = t => (t || '').trim().toLowerCase();
+const peso = n => '$' + Math.round(n).toLocaleString('es-MX');
+const fechaCorta = d => d.toLocaleString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+let f = null, filas = [], resumen = [];
+try { $('repComision').value = localStorage.getItem('taxiComision') || ''; } catch (e) {}
+
+function rango(k) {
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const dia = 86400000;
+  if (k === 'hoy') return [hoy, null, 'Hoy'];
+  if (k === 'ayer') return [new Date(hoy - dia), hoy, 'Ayer'];
+  if (k === '7') return [new Date(hoy - 6 * dia), null, 'Últimos 7 días'];
+  if (k === 'mes') return [new Date(hoy.getFullYear(), hoy.getMonth(), 1), null, 'Este mes'];
+  return [new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1), new Date(hoy.getFullYear(), hoy.getMonth(), 1), 'Mes pasado'];
+}
+async function cargar() {
+  const msg = $('repMsg'); msg.textContent = 'Cargando…';
+  if (!f) { msg.textContent = 'Firebase no está listo.'; return; }
+  const { collection, query, where, orderBy, limit, getDocs } = f.fs;
+  const [ini, fin, titulo] = rango($('repRango').value);
+  const restr = [where('creado', '>=', ini)]; if (fin) restr.push(where('creado', '<', fin));
+  try {
+    const snap = await getDocs(query(collection(f.db, 'pedidos'), ...restr, orderBy('creado', 'desc'), limit(1000)));
+    filas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    msg.textContent = filas.length >= 1000 ? 'Hay más de 1,000 pedidos en el periodo: se muestran los 1,000 más recientes.' : '';
+    pintar(titulo);
+  } catch (e) { msg.textContent = 'No se pudo cargar: ' + (e.code || e.message); }
+}
+function pintar(titulo) {
+  const com = Math.max(0, Math.min(100, parseFloat($('repComision').value) || 0));
+  try { localStorage.setItem('taxiComision', $('repComision').value); } catch (e) {}
+  const por = new Map(); let cancel = 0, abiertos = 0;
+  filas.forEach(p => {
+    if (p.estado === 'cancelado') { cancel++; return; }
+    if (p.estado !== 'terminado') { abiertos++; return; }
+    const k = norm(p.taxista) || '(sin taxista)';
+    const r = por.get(k) || { nombre: (p.taxista || '').trim() || '(sin taxista)', viajes: 0, total: 0 };
+    r.viajes++; r.total += Number(p.tarifa) || 0; por.set(k, r);
+  });
+  resumen = [...por.values()].sort((a, b) => b.total - a.total).map(r => ({ ...r, prom: r.viajes ? r.total / r.viajes : 0, comision: r.total * com / 100 }));
+  const viajes = resumen.reduce((s, r) => s + r.viajes, 0), total = resumen.reduce((s, r) => s + r.total, 0);
+  $('repTitulo').textContent = titulo;
+  $('repTotales').innerHTML = '';
+  [['Viajes terminados', viajes], ['Total cobrado', peso(total)], ['Promedio por viaje', viajes ? peso(total / viajes) : '—'], ['Cancelados', cancel], ['Sin terminar', abiertos]]
+    .forEach(([t, v]) => { const d = document.createElement('div'); const s = document.createElement('small'); s.textContent = t; const b = document.createElement('b'); b.textContent = v; d.append(s, b); $('repTotales').appendChild(d); });
+  const tb = $('repTabla'); tb.innerHTML = '';
+  const cab = document.createElement('tr'); ['Taxista', 'Viajes', 'Total', 'Promedio'].concat(com ? ['Comisión ' + com + '%'] : []).forEach(t => { const th = document.createElement('th'); th.textContent = t; cab.appendChild(th); }); tb.appendChild(cab);
+  if (!resumen.length) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 5; td.textContent = 'Sin viajes terminados en este periodo.'; td.style.color = 'var(--txt2)'; tr.appendChild(td); tb.appendChild(tr); }
+  resumen.forEach(r => { const tr = document.createElement('tr'); [r.nombre, r.viajes, peso(r.total), peso(r.prom)].concat(com ? [peso(r.comision)] : []).forEach((t, i) => { const td = document.createElement('td'); td.textContent = t; if (i) td.style.textAlign = 'right'; tr.appendChild(td); }); tb.appendChild(tr); });
+  $('repAcciones').hidden = false;
+}
+const csvCelda = v => { let s = String(v == null ? '' : v); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+function bajar(nombre, filasCsv) {
+  const txt = '﻿' + filasCsv.map(r => r.map(csvCelda).join(',')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = nombre;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+$('repActualizar').onclick = cargar;
+$('repRango').onchange = cargar;
+$('repComision').oninput = () => { if (filas.length) pintar($('repTitulo').textContent); };
+$('repCsvResumen').onclick = () => bajar('resumen-taxistas.csv', [['Taxista', 'Viajes', 'Total', 'Promedio', 'Comision']].concat(resumen.map(r => [r.nombre, r.viajes, Math.round(r.total), Math.round(r.prom), Math.round(r.comision)])));
+$('repCsvViajes').onclick = () => bajar('viajes.csv', [['Fecha', 'Cliente', 'Taxista', 'Recogida', 'Destino', 'Tarifa', 'Estado']].concat(
+  filas.map(p => [p.creado && p.creado.toDate ? p.creado.toDate().toLocaleString('es-MX') : '', p.nombre, p.taxista, p.recogida, p.destino, p.tarifa || '', p.estado])));
+$('reporte').addEventListener('toggle', () => { if ($('reporte').open && !filas.length) cargar(); });
+fb().then(fx => { f = fx; });
 </script>
 </body>
 </html>
