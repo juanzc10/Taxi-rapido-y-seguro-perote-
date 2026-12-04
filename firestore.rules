@@ -20,12 +20,36 @@ service cloud.firestore {
     function esMiPedido() {
       return esTaxista() && resource.data.taxista == fichaTaxista().nombre;
     }
+    // Igual que esMiPedido(), pero sin fallar si el pedido todavía no tiene taxista.
+    // Sirve para que el taxista no use los permisos del cliente en SU PROPIO viaje
+    // (cancelarlo como si fuera el cliente, o ponerse 5 estrellas a sí mismo).
+    function esMiViajeComoTaxista() {
+      return esTaxista() && ('taxista' in resource.data) && resource.data.taxista == fichaTaxista().nombre;
+    }
     // Avances permitidos al taxista: aceptar, ir en camino, avisar que llegó y terminar (nunca cancelar ni regresar).
     function avanceValido(antes, despues) {
       return (antes == 'pendiente' && despues == 'asignado')
         || (antes == 'asignado' && despues in ['encamino', 'llego', 'terminado'])
         || (antes == 'encamino' && despues in ['llego', 'terminado'])
         || (antes == 'llego' && despues == 'terminado');
+    }
+    // Pedido nuevo del cliente: solo los campos de la app, cada uno con su tipo y su tamaño máximo.
+    // Sin estos límites cualquiera podría guardar pedidos de hasta 1 MB (costo de almacenamiento)
+    // o una "tarifa" falsa que descuadra el reporte del día.
+    function pedidoClienteValido(d) {
+      return d.keys().hasOnly(['nombre','recogida','recogidaLat','recogidaLon','referencia','destino','destinoLat','destinoLon','tarifa','pago','estado','creado'])
+        && d.estado == 'pendiente'
+        && d.creado == request.time
+        && d.recogida is string && d.recogida.size() < 300
+        && (!('nombre' in d) || (d.nombre is string && d.nombre.size() < 80))
+        && (!('referencia' in d) || (d.referencia is string && d.referencia.size() < 200))
+        && (!('destino' in d) || (d.destino is string && d.destino.size() < 300))
+        && (!('recogidaLat' in d) || (d.recogidaLat is number && d.recogidaLat >= -90 && d.recogidaLat <= 90))
+        && (!('recogidaLon' in d) || (d.recogidaLon is number && d.recogidaLon >= -180 && d.recogidaLon <= 180))
+        && (!('destinoLat' in d) || (d.destinoLat is number && d.destinoLat >= -90 && d.destinoLat <= 90))
+        && (!('destinoLon' in d) || (d.destinoLon is number && d.destinoLon >= -180 && d.destinoLon <= 180))
+        && (!('tarifa' in d) || (d.tarifa is number && d.tarifa >= 0 && d.tarifa <= 5000))
+        && (!('pago' in d) || d.pago in ['efectivo', 'transferencia', 'tarjeta']);
     }
     function fichaValida(d) {
       return d.keys().hasOnly(['nombre', 'unidad', 'placas', 'tel', 'activo', 'estado'])
@@ -39,21 +63,19 @@ service cloud.firestore {
 
     match /pedidos/{id} {
       // Cualquier cliente puede crear un pedido nuevo, con campos limitados y siempre "pendiente".
-      allow create: if request.resource.data.keys().hasOnly(
-          ['nombre','recogida','recogidaLat','recogidaLon','referencia','destino','destinoLat','destinoLon','tarifa','pago','estado','creado'])
-        && request.resource.data.estado == 'pendiente'
-        && request.resource.data.creado == request.time
-        && request.resource.data.recogida is string && request.resource.data.recogida.size() < 300
-        && (!('nombre' in request.resource.data) || request.resource.data.nombre.size() < 80)
-        && (!('referencia' in request.resource.data) || request.resource.data.referencia.size() < 200)
-        && (!('pago' in request.resource.data) || request.resource.data.pago in ['efectivo', 'transferencia', 'tarjeta']);
+      allow create: if pedidoClienteValido(request.resource.data);
       // El cliente cancela su pedido (por su código) mientras el taxi no ha llegado.
+      // El taxista del viaje no puede usar esta regla: si él cancela, quedaría como si lo
+      // hubiera cancelado el cliente y la central no vería quién dejó plantado al pasajero.
       allow update: if resource.data.estado in ['pendiente', 'asignado', 'encamino']
+        && !esMiViajeComoTaxista()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'canceladoPor'])
         && request.resource.data.estado == 'cancelado'
         && request.resource.data.canceladoPor == 'cliente';
       // El cliente califica su viaje terminado (una sola vez, de 1 a 5).
+      // El taxista del viaje no puede calificarse a sí mismo.
       allow update: if resource.data.estado == 'terminado' && !('calificacion' in resource.data)
+        && !esMiViajeComoTaxista()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['calificacion'])
         && request.resource.data.calificacion is int
         && request.resource.data.calificacion >= 1 && request.resource.data.calificacion <= 5;
@@ -91,9 +113,11 @@ service cloud.firestore {
       allow read: if esCentral()
         || (request.auth != null && request.auth.token.email_verified == true && request.auth.token.email == correo);
       allow create, update: if esCentral() && fichaValida(request.resource.data);
+      // Un taxista pausado (activo == false) ya no puede ponerse "libre" u "ocupado": solo salir de turno.
       allow update: if request.auth != null && request.auth.token.email_verified == true && request.auth.token.email == correo
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado'])
-        && request.resource.data.estado in ['libre', 'ocupado', 'fuera'];
+        && request.resource.data.estado in ['libre', 'ocupado', 'fuera']
+        && (resource.data.activo == true || request.resource.data.estado == 'fuera');
       allow delete: if esCentral();
     }
   }
