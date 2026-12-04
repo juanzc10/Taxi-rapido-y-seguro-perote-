@@ -1,3 +1,8 @@
+# Taxi Seguro Perote — https://taxiperote.com.mx
+# Se indexan la app del cliente y el aviso de privacidad.
+# Las páginas de trabajo (central y taxista) no se rastrean; además llevan <meta robots="noindex">.
+# ya.html sí se deja rastrear a propósito: así Google lee su noindex y no la indexa
+# aunque alguien comparta el enlace por WhatsApp.
 User-agent: *
 Allow: /
 Disallow: /central.html
