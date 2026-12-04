@@ -1,10 +1,10 @@
 // Service worker de Taxi Seguro Perote.
 // - HTML (navegación): primero internet (siempre la versión nueva); sin señal, la copia guardada.
-// - Archivos estáticos propios: se sirven del caché al instante y se actualizan en segundo plano.
+// - Archivos propios (JS, iconos...): también primero internet, para que una actualización llegue de una sola vez; sin señal, el caché.
 // - Librerías con versión fija (Leaflet en unpkg, SDK de Firebase en gstatic): primero el caché.
 // - Nunca se guardan: rutas (OSRM), búsquedas (Photon/Nominatim), Firestore/Auth ni la central.
 // Al publicar cambios importantes, sube VERSION para que se borre el caché anterior.
-const VERSION = 'v3';
+const VERSION = 'v11';
 const CACHE = `taxiperote-${VERSION}`;
 const CACHE_LIBS = `taxiperote-libs-${VERSION}`;
 const SHELL = [
@@ -15,7 +15,8 @@ const SHELL = [
   './icon-192.png',
   './icon-512.png',
   './firebase-config.js',
-  './firebase-lib.js'
+  './firebase-lib.js',
+  './actualizar.js'
 ];
 const SIN_CACHE = ['central.html'];        // páginas propias que nunca se guardan
 const LIBS = ['unpkg.com'];                // CDN con la versión fija en la URL
@@ -42,13 +43,14 @@ function guardar(nombre, req, res) {
   return res;
 }
 
-function redPrimero(e) {
+function redPrimero(e, esPagina) {
   const r = e.request;
   return fetch(r).then(res => guardar(CACHE, r, res))
     .catch(() => caches.match(r, { ignoreSearch: true })
-      .then(m => m || caches.match('./index.html'))
-      .then(m => m || new Response('<h1>Sin conexión</h1><p>Revisa tu internet e intenta de nuevo.</p>',
-        { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } })));
+      .then(m => m || (esPagina ? caches.match('./index.html') : null))
+      .then(m => m || (esPagina
+        ? new Response('<h1>Sin conexión</h1><p>Revisa tu internet e intenta de nuevo.</p>', { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } })
+        : new Response('', { status: 503 }))));
 }
 
 function cacheYActualiza(e, nombre) {
@@ -74,9 +76,9 @@ self.addEventListener('fetch', e => {
   if (u.origin === location.origin) {
     if (SIN_CACHE.some(p => u.pathname.endsWith(p))) return;   // la central siempre va directo a internet
     if (r.mode === 'navigate' || (r.headers.get('accept') || '').includes('text/html')) {
-      e.respondWith(redPrimero(e));
+      e.respondWith(redPrimero(e, true));
     } else {
-      e.respondWith(cacheYActualiza(e, CACHE));
+      e.respondWith(redPrimero(e, false));
     }
     return;
   }

@@ -20,16 +20,19 @@ service cloud.firestore {
     function esMiPedido() {
       return esTaxista() && resource.data.taxista == fichaTaxista().nombre;
     }
-    // Avances permitidos al taxista: aceptar, ir en camino y terminar (nunca cancelar ni regresar).
+    // Avances permitidos al taxista: aceptar, ir en camino, avisar que llegó y terminar (nunca cancelar ni regresar).
     function avanceValido(antes, despues) {
       return (antes == 'pendiente' && despues == 'asignado')
-        || (antes == 'asignado' && despues in ['encamino', 'terminado'])
-        || (antes == 'encamino' && despues == 'terminado');
+        || (antes == 'asignado' && despues in ['encamino', 'llego', 'terminado'])
+        || (antes == 'encamino' && despues in ['llego', 'terminado'])
+        || (antes == 'llego' && despues == 'terminado');
     }
     function fichaValida(d) {
-      return d.keys().hasOnly(['nombre', 'unidad', 'activo', 'estado'])
+      return d.keys().hasOnly(['nombre', 'unidad', 'placas', 'tel', 'activo', 'estado'])
         && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 60
         && (!('unidad' in d) || (d.unidad is string && d.unidad.size() <= 30))
+        && (!('placas' in d) || (d.placas is string && d.placas.size() <= 15))
+        && (!('tel' in d) || (d.tel is string && d.tel.size() <= 15))
         && d.activo is bool
         && d.estado in ['libre', 'ocupado', 'fuera'];
     }
@@ -37,20 +40,50 @@ service cloud.firestore {
     match /pedidos/{id} {
       // Cualquier cliente puede crear un pedido nuevo, con campos limitados y siempre "pendiente".
       allow create: if request.resource.data.keys().hasOnly(
-          ['nombre','recogida','recogidaLat','recogidaLon','referencia','destino','destinoLat','destinoLon','tarifa','estado','creado'])
+          ['nombre','recogida','recogidaLat','recogidaLon','referencia','destino','destinoLat','destinoLon','tarifa','pago','estado','creado'])
         && request.resource.data.estado == 'pendiente'
         && request.resource.data.creado == request.time
         && request.resource.data.recogida is string && request.resource.data.recogida.size() < 300
         && (!('nombre' in request.resource.data) || request.resource.data.nombre.size() < 80)
-        && (!('referencia' in request.resource.data) || request.resource.data.referencia.size() < 200);
+        && (!('referencia' in request.resource.data) || request.resource.data.referencia.size() < 200)
+        && (!('pago' in request.resource.data) || request.resource.data.pago in ['efectivo', 'transferencia', 'tarjeta']);
+      // El cliente cancela su pedido (por su código) mientras el taxi no ha llegado.
+      allow update: if resource.data.estado in ['pendiente', 'asignado', 'encamino']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'canceladoPor'])
+        && request.resource.data.estado == 'cancelado'
+        && request.resource.data.canceladoPor == 'cliente';
+      // El cliente califica su viaje terminado (una sola vez, de 1 a 5).
+      allow update: if resource.data.estado == 'terminado' && !('calificacion' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['calificacion'])
+        && request.resource.data.calificacion is int
+        && request.resource.data.calificacion >= 1 && request.resource.data.calificacion <= 5;
+      // El cliente sigue su pedido leyéndolo por su código (id aleatorio de 20 caracteres); no puede listar pedidos.
+      allow get: if true;
       // Solo la central (correos de la lista) puede ver y cambiar pedidos.
       allow read, update: if esCentral();
-      // El taxista solo ve sus pedidos y solo puede avanzar su "estado".
+      // El taxista solo ve sus pedidos, avanza su "estado" y, al terminar, anota lo que cobró.
       allow read: if esMiPedido();
       allow update: if esMiPedido()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado'])
-        && avanceValido(resource.data.estado, request.resource.data.estado);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'cobrado'])
+        && avanceValido(resource.data.estado, request.resource.data.estado)
+        && (!('cobrado' in request.resource.data) || (request.resource.data.estado == 'terminado'
+            && request.resource.data.cobrado is number && request.resource.data.cobrado >= 0 && request.resource.data.cobrado <= 5000));
       allow delete: if false;
+    }
+
+    // Ubicación en vivo: solo mientras el taxista está en turno (estado libre/ocupado). La lee solo la central.
+    match /ubicaciones/{correo} {
+      allow read: if esCentral();
+      allow create, update: if esTaxista()
+        && request.auth.token.email == correo
+        && fichaTaxista().estado in ['libre', 'ocupado']
+        && request.resource.data.keys().hasOnly(['lat', 'lon', 'precision', 'actualizado'])
+        && request.resource.data.lat is number && request.resource.data.lat >= 17 && request.resource.data.lat <= 21
+        && request.resource.data.lon is number && request.resource.data.lon >= -99 && request.resource.data.lon <= -95
+        && (!('precision' in request.resource.data) || request.resource.data.precision is number)
+        && request.resource.data.actualizado == request.time;
+      allow delete: if esCentral()
+        || (request.auth != null && request.auth.token.email_verified == true && request.auth.token.email == correo);
     }
 
     match /taxistas/{correo} {

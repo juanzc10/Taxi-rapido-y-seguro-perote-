@@ -45,7 +45,7 @@
   "url": "https://taxiperote.com.mx/",
   "image": "https://taxiperote.com.mx/icon-512.png",
   "logo": "https://taxiperote.com.mx/icon-512.png",
-  "telephone": "+52 282 107 3249",
+  "telephone": "+52 282 103 7516",
   "areaServed": {
     "@type": "City",
     "name": "Perote",
@@ -55,7 +55,7 @@
     "@type": "LocalBusiness",
     "name": "Taxi Seguro Perote",
     "url": "https://taxiperote.com.mx/",
-    "telephone": "+52 282 107 3249",
+    "telephone": "+52 282 103 7516",
     "image": "https://taxiperote.com.mx/icon-512.png",
     "address": { "@type": "PostalAddress", "addressLocality": "Perote", "addressRegion": "Veracruz", "addressCountry": "MX" },
     "geo": { "@type": "GeoCoordinates", "latitude": 19.5694, "longitude": -97.2472 }
@@ -108,6 +108,15 @@ button{font:inherit;color:inherit}
 .marca{position:fixed;z-index:1100;top:calc(var(--arriba) + 12px);left:14px;background:rgba(28,28,30,.88);border-radius:22px;padding:10px 14px;font-weight:700;font-size:.95rem;box-shadow:0 3px 12px rgba(0,0,0,.5)}
 .msg{display:none;position:fixed;z-index:1200;top:calc(var(--arriba) + 70px);left:14px;right:14px;max-width:460px;margin:0 auto;font-size:.88rem;line-height:1.35;border-radius:14px;padding:12px 40px 12px 14px;
   background:#3A1E1C;color:#FFC9C5;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+.seg{display:none;position:fixed;z-index:1150;top:calc(var(--arriba) + 70px);left:14px;right:14px;max-width:460px;margin:0 auto;border-radius:16px;padding:12px 40px 12px 14px;
+  background:#1C2B3A;color:#E5F1FF;box-shadow:0 4px 16px rgba(0,0,0,.5);font-size:.9rem;line-height:1.35}
+.seg.ver{display:block}.modo-pin .seg{display:none}
+.seg b{display:block;font-size:1rem;margin-bottom:2px}
+.seg a{color:#7CC4FF;text-decoration:underline}
+.seg.asignado,.seg.encamino,.seg.llego{background:#10331F}.seg.terminado{background:#1F3A24}.seg.cancelado{background:#3A1E1C}
+.seg .segCancelar{position:static;width:auto;height:auto;margin-top:8px;padding:7px 12px;border-radius:10px;background:rgba(255,255,255,.12);font-size:.85rem;font-weight:600}
+.seg .estrellas{display:flex;gap:4px;margin-top:8px}.seg .estrellas button{position:static;width:40px;height:40px;font-size:1.5rem;border-radius:10px;background:rgba(255,255,255,.1)}
+.seg button{position:absolute;top:4px;right:4px;width:36px;height:36px;border:none;background:none;font-size:1rem;color:inherit;cursor:pointer}
 .msg.info{background:#16304F;color:#CFE6FF}
 .msg button{position:absolute;top:4px;right:4px;width:36px;height:36px;border:none;background:none;font-size:1rem;color:inherit;cursor:pointer}
 
@@ -176,8 +185,8 @@ button{font:inherit;color:inherit}
 .campo.falta{border-color:#FF453A}
 .campo input{flex:1;min-width:0;border:none;background:transparent;color:var(--txt);font-size:1rem;outline:none;padding:13px 0}
 .campo input::placeholder{color:var(--txt2)}
-.pago{display:flex;gap:8px;margin-top:10px}
-.pago button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--borde);background:var(--campo);color:#C7C7CC;font-size:.92rem;cursor:pointer;line-height:1.2}
+.pago{display:flex;gap:6px;margin-top:10px}
+.pago button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--borde);background:var(--campo);color:#C7C7CC;font-size:.88rem;cursor:pointer;line-height:1.2;padding:0 4px;white-space:nowrap}
 .pago button[aria-pressed="true"]{border-color:var(--verde);color:#fff;background:rgba(52,199,89,.14)}
 .cuenta{margin-top:10px;background:var(--campo);border:1px solid var(--verde);border-radius:14px;padding:12px 14px;line-height:1.45}
 .cuenta small{display:block;color:var(--txt2);font-size:.72rem;margin-top:6px}
@@ -228,6 +237,7 @@ button{font:inherit;color:inherit}
 <button type="button" class="btn-redondo gps" id="btnGps" aria-label="Usar mi ubicación (GPS)">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
 </button>
+<div class="seg" id="seg" role="status" aria-live="polite"><b id="segTitulo"></b><span id="segTexto"></span><button type="button" id="segCerrar" aria-label="Cerrar seguimiento">✕</button></div>
 <div class="msg" id="mensaje" role="status"><span id="mensajeTxt"></span><button type="button" id="cerrarMensaje" aria-label="Cerrar aviso">✕</button></div>
 
 <div class="hoja" id="hoja">
@@ -256,11 +266,11 @@ button{font:inherit;color:inherit}
         <div class="detalle" id="detalle">Elige tu destino para ver el precio.</div>
         <div class="nota">Precio aproximado por kilómetros y minutos. El conductor lo confirma por WhatsApp.</div>
       </div>
-      <div class="campo"><span>🙋</span><input id="nombre" type="text" autocomplete="name" placeholder="Tu nombre" maxlength="60" required aria-required="true"></div>
+      <div class="campo"><span>🙋</span><input id="nombre" type="text" autocomplete="name" placeholder="Tu nombre (para que te ubique el taxista)" maxlength="60" required aria-required="true"></div>
       <div class="campo"><span>🏠</span><input id="referencia" type="text" placeholder="Referencia: casa azul, frente a la tienda…" maxlength="120"></div>
       <div class="pago" role="group" aria-label="Forma de pago">
         <button type="button" id="pagoEfectivo" aria-pressed="true">💵 Efectivo</button>
-        <button type="button" id="pagoTransferencia" aria-pressed="false">🏦 Transferencia</button>
+        <button type="button" id="pagoTransferencia" aria-pressed="false">🏦 Transfer.</button>
         <button type="button" id="pagoTarjeta" aria-pressed="false">💳 Tarjeta</button>
       </div>
       <div class="pago-nota" id="pagoNota" hidden></div>
@@ -272,7 +282,7 @@ button{font:inherit;color:inherit}
         <button type="button" class="btn-sec" id="btnCopiarClabe">📋 Copiar CLABE</button>
       </div>
       <button type="button" class="btn-sec" id="btnCompartir">📤 Compartir mi viaje con un familiar</button>
-      <p class="creditos">Mapa gratuito · OpenStreetMap</p>
+      <p class="creditos">Mapa gratuito · OpenStreetMap · <a href="privacidad.html" style="color:inherit">Aviso de privacidad</a></p>
     </div>
     <div class="pie"><button type="button" class="btn-principal" id="btnPedir">¿A dónde vas?</button></div>
   </section>
@@ -319,7 +329,7 @@ const TARIFA = {
 const USAR_TARIFAS_FIJAS = false;
 const TARIFAS_FIJAS = { "Totalco": 250, "Los Molinos": 180, "Sierra de Agua": 160, "Tenextepec": 140 };
 
-const NUMERO_WHATSAPP = "522821073249";
+const NUMERO_WHATSAPP = "522821037516";
 const BASE = { lat: 19.5694, lon: -97.2472 };
 const ZONA_BUSQUEDA = { oeste: -97.55, sur: 19.30, este: -96.95, norte: 19.80 };
 
@@ -904,7 +914,7 @@ function mostrarCotizacion(r, calculando) {
   const fija = tarifaFija(), total = fija ? fija.precio : t.total;
   const el = $('precio'); el.textContent = `${calculando ? '≈ ' : ''}$${total} MXN`; el.classList.toggle('calc', !!calculando);
   const partes = [`${r.kmViaje.toFixed(1)} km`, `~${Math.max(1, Math.round(r.minViaje))} min de viaje`,
-                  `el taxi llega en ~${Math.max(3, Math.round(r.minIda) + 2)} min`];
+                  `llegada aprox. ${Math.max(3, Math.round(r.minIda) + 2)} min (depende del tráfico y de la unidad)`];
   const extra = [];
   if (fija) extra.push(`tarifa fija ${fija.lugar}`);
   else { if (t.kmVacio > 0 && TARIFA.PRECIO_KM_VACIO > 0) extra.push(`incluye ${t.kmVacio.toFixed(1)} km de traslado fuera de la ciudad`);
@@ -915,6 +925,14 @@ function mostrarCotizacion(r, calculando) {
   $('resumen').style.display = 'block';
   cotizacion = { total, kmViaje: r.kmViaje, minViaje: r.minViaje, nocturno: t.nocturno && !fija, aproximado: r.aproximado || calculando };
   pintarBoton();
+  abrirPanelPrimeraVez();
+}
+// Primera vez (sin nombre guardado): al salir el precio se abre el panel para que se vean el nombre y la forma de pago.
+let panelAutoAbierto = false;
+function abrirPanelPrimeraVez() {
+  if (panelAutoAbierto || modoPin || $('nombre').value.trim()) return;
+  panelAutoAbierto = true;
+  $('hoja').classList.add('expandida');
 }
 async function recalcular() {
   const n = ++folio, o = puntos.origen, d = puntos.destino;
@@ -991,7 +1009,10 @@ function pedir() {
   if (nombre) datos.nombre = nombre; if (ref) datos.referencia = ref;
   if (d) { datos.destinoLat = d.lat; datos.destinoLon = d.lon; }
   if (cotizacion && d) datos.tarifa = cotizacion.total;
-  const registro = window.registrarPedido ? window.registrarPedido(datos).catch(() => {}) : Promise.resolve();
+  if (PAGOS[formaPago]) datos.pago = formaPago;
+  const registro = window.registrarPedido ? window.registrarPedido(datos).then(id => {
+    if (typeof id === 'string') { try { localStorage.setItem('taxiPedidoActivo', JSON.stringify({ id, t: Date.now() })); } catch (e) {} }
+  }).catch(() => {}) : Promise.resolve();
   enviando = true; setTimeout(() => { enviando = false; }, 4000);
   Promise.race([registro, esperar(2000)]).then(() => { location.href = url; });
 }
@@ -1136,13 +1157,78 @@ function iniciar() {
 }
 // DOMContentLoaded llega después de cargar Leaflet (script "defer").
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+// Actualización automática (actualizar.js): solo recarga si no hay un pedido a medias.
+window.puedeRecargar = () => !modoPin && !enviando && !puntos.destino && !new URLSearchParams(location.search).has('ya') && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
 </script>
 <script type="module">
-import { registrarPedido, fb } from './firebase-lib.js';
+import { registrarPedido, seguirPedido, cancelarPedido, calificarPedido, fb } from './firebase-lib.js';
 window.registrarPedido = registrarPedido;
+// Seguimiento del pedido: al volver de WhatsApp el cliente ve si ya le asignaron taxista.
+(function seguimiento() {
+  const $ = id => document.getElementById(id), caja = $('seg');
+  let guardado = null, parar = null;
+  try { guardado = JSON.parse(localStorage.getItem('taxiPedidoActivo') || 'null'); } catch (e) {}
+  if (!guardado || typeof guardado.id !== 'string' || Date.now() - guardado.t > 4 * 3600 * 1000) { try { localStorage.removeItem('taxiPedidoActivo'); } catch (e) {} return; }
+  const olvidar = () => { if (parar) try { parar(); } catch (e) {} try { localStorage.removeItem('taxiPedidoActivo'); } catch (e) {} caja.classList.remove('ver'); };
+  $('segCerrar').addEventListener('click', olvidar);
+  const wa = 'https://wa.me/' + NUMERO_WHATSAPP;
+  function pintar(p) {
+    if (!p) { olvidar(); return; }
+    const E = {
+      pendiente:  ['📋 Pedido recibido', 'Estamos buscando tu taxi. Si pasan unos minutos, escríbenos por <a href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a>.'],
+      asignado:   ['🚕 Taxi asignado', ''],
+      encamino:   ['🚖 Tu taxi va en camino', ''],
+      llego:      ['📍 ¡Tu taxi ya llegó!', 'Te espera en tu punto de recogida.'],
+      terminado:  ['✅ Viaje terminado', 'Gracias por viajar con Taxi Seguro Perote.'],
+      cancelado:  [p.canceladoPor === 'cliente' ? '❌ Cancelaste tu pedido' : '❌ Pedido cancelado', 'Si fue un error, vuelve a pedir o escríbenos por <a href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a>.']
+    };
+    const e = E[p.estado]; if (!e) return;
+    caja.className = 'seg ver ' + p.estado;
+    $('segTitulo').textContent = e[0];
+    const lin = [];
+    if (p.estado === 'asignado' || p.estado === 'encamino' || p.estado === 'llego') {
+      if (p.unidad) lin.push('Taxi #' + String(p.unidad).slice(0, 30));
+      if (p.placas) lin.push('Placas: ' + String(p.placas).slice(0, 15));
+      if (p.taxista) lin.push('Conductor: ' + String(p.taxista).slice(0, 60));
+    }
+    const tx = lin.length ? lin.join(' · ') + '. Verifica el número y las placas antes de subir. ' : '';
+    const t = $('segTexto'); t.textContent = tx;
+    if (e[1]) { const s = document.createElement('span'); s.innerHTML = e[1]; t.appendChild(s); }
+    if (p.estado === 'terminado') {
+      const q = document.createElement('div');
+      if (p.calificacion) q.textContent = ' Calificaste tu viaje con ' + '⭐'.repeat(p.calificacion) + '. ¡Gracias!';
+      else {
+        q.textContent = ' ¿Cómo te fue con tu taxista?';
+        const fila = document.createElement('div'); fila.className = 'estrellas';
+        for (let n = 1; n <= 5; n++) {
+          const b = document.createElement('button'); b.type = 'button'; b.textContent = '☆'; b.setAttribute('aria-label', n + (n === 1 ? ' estrella' : ' estrellas'));
+          b.onmouseenter = () => [...fila.children].forEach((x, i) => { x.textContent = i < n ? '⭐' : '☆'; });
+          b.onclick = async () => {
+            [...fila.children].forEach((x, i) => { x.textContent = i < n ? '⭐' : '☆'; x.disabled = true; });
+            try { await calificarPedido(guardado.id, n); } catch (er) { [...fila.children].forEach(x => { x.disabled = false; }); alert('No se pudo enviar tu calificación.'); }
+          };
+          fila.appendChild(b);
+        }
+        q.appendChild(fila);
+      }
+      t.appendChild(q);
+    }
+    if (['pendiente', 'asignado', 'encamino'].includes(p.estado)) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'segCancelar'; b.textContent = 'Cancelar pedido';
+      b.onclick = async () => {
+        if (!confirm('¿Cancelar tu pedido de taxi?')) return;
+        b.disabled = true; b.textContent = 'Cancelando…';
+        try { await cancelarPedido(guardado.id); }
+        catch (er) { b.disabled = false; b.textContent = 'Cancelar pedido'; alert('No se pudo cancelar. Escríbenos por WhatsApp.'); }
+      };
+      t.appendChild(document.createElement('br')); t.appendChild(b);
+    }
+  }
+  seguirPedido(guardado.id, pintar, () => {}).then(f => { parar = f; }).catch(() => {});
+})();
 // Carga Firebase antes de que el cliente toque "Pedir taxi" (si no, los 2 s de espera no alcanzan para registrarlo).
 window.precargarFirebase = () => { fb().catch(() => {}); };
 </script>
+<script src="actualizar.js" defer></script>
 </body>
 </html>
