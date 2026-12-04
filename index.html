@@ -1154,7 +1154,8 @@ function iniciar() {
 }
 // DOMContentLoaded llega después de cargar Leaflet (script "defer").
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+// Actualización automática (actualizar.js): solo recarga si no hay un pedido a medias.
+window.puedeRecargar = () => !modoPin && !enviando && !puntos.destino && !new URLSearchParams(location.search).has('ya') && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
 </script>
 <script type="module">
 import { registrarPedido, seguirPedido, fb } from './firebase-lib.js';
@@ -1196,5 +1197,6 @@ window.registrarPedido = registrarPedido;
 // Carga Firebase antes de que el cliente toque "Pedir taxi" (si no, los 2 s de espera no alcanzan para registrarlo).
 window.precargarFirebase = () => { fb().catch(() => {}); };
 </script>
+<script src="actualizar.js" defer></script>
 </body>
 </html>

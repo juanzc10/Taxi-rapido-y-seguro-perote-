@@ -85,6 +85,8 @@ const ESTADOS = { pendiente: 'Pendiente', asignado: 'Asignado', encamino: 'En ca
 const ACTIVOS = ['pendiente', 'asignado', 'encamino', 'llego'];
 const TXT_TURNO = { libre: '🟢 Libre: la central te puede mandar viajes.', ocupado: '🔴 Ocupado: estás en un viaje.', fuera: '⚪ Fuera de turno.' };
 let f = null, ficha = null, correo = '', pedidos = [], sonido = true, primera = true, conocidos = new Set();
+// Actualización automática (actualizar.js): no se recarga mientras haya un viaje activo.
+window.puedeRecargar = () => !pedidos.length;
 let bajaFicha = null, bajaPedidos = null, nombreEscuchado = null;
 
 if (!firebaseListo()) $('vistaConfig').hidden = false;
@@ -257,5 +259,6 @@ function pintar() {
   });
 }
 </script>
+<script src="actualizar.js" defer></script>
 </body>
 </html>
