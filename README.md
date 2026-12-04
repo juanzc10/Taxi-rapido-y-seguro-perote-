@@ -48,6 +48,7 @@ Sin configurar Firebase, la app sigue funcionando: el pedido solo llega por What
 - **Alertas:** el pedido pendiente muestra su espera; a los 3 min se pone en rojo y el sonido se repite. También suena cuando el taxista marca *Ya llegué* y cuando un cliente cancela.
 - **🔔 / 🔆:** sonido y pantalla siempre encendida (con la pantalla apagada el celular pausa la página y no suena). Vibra con cada aviso.
 - **Lista de taxistas:** libres / ocupados / fuera de turno. Los registrados con app (📱) se comparten entre aparatos (turno, teléfono, taxi); los demás se guardan en el aparato. 📞 para llamar o mandar WhatsApp.
+- **➕ Nuevo pedido:** captura los pedidos que llegan por llamada, WhatsApp o en persona (recogida, cliente, tarifa, forma de pago y, si quieres, el taxista). Así también llegan a la app del taxista y entran al reporte.
 - **📲 Mensajes** en cada pedido: mandar el viaje al taxista por WhatsApp y copiar el mensaje para el cliente (taxi, placas, conductor) o el aviso de "ya llegó".
 - **📊 Reporte:** viajes terminados por taxista (hoy, ayer, 7 días, mes), total por forma de pago, calificación promedio ⭐, comisión opcional y descarga CSV. El monto es lo anotado como cobrado al terminar; si no se anotó, la tarifa estimada.
 

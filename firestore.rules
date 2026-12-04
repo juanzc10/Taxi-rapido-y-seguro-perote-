@@ -51,6 +51,23 @@ service cloud.firestore {
         && (!('tarifa' in d) || (d.tarifa is number && d.tarifa >= 0 && d.tarifa <= 5000))
         && (!('pago' in d) || d.pago in ['efectivo', 'transferencia', 'tarjeta']);
     }
+    // Pedido que captura la central (llamada, WhatsApp o en persona). Puede nacer ya asignado a un taxista.
+    function pedidoCentralValido(d) {
+      return d.keys().hasOnly(['nombre','recogida','referencia','destino','tarifa','pago','estado','creado','origen','taxista','unidad','placas'])
+        && d.estado in ['pendiente', 'asignado']
+        && d.creado == request.time
+        && d.origen in ['llamada', 'whatsapp', 'persona']
+        && d.recogida is string && d.recogida.size() > 0 && d.recogida.size() < 300
+        && (!('nombre' in d) || (d.nombre is string && d.nombre.size() < 80))
+        && (!('referencia' in d) || (d.referencia is string && d.referencia.size() < 200))
+        && (!('destino' in d) || (d.destino is string && d.destino.size() < 300))
+        && (!('tarifa' in d) || (d.tarifa is number && d.tarifa >= 0 && d.tarifa <= 5000))
+        && (!('pago' in d) || d.pago in ['efectivo', 'transferencia', 'tarjeta'])
+        && (!('unidad' in d) || (d.unidad is string && d.unidad.size() <= 30))
+        && (!('placas' in d) || (d.placas is string && d.placas.size() <= 15))
+        && (d.estado == 'pendiente' || ('taxista' in d && d.taxista is string && d.taxista.size() > 0 && d.taxista.size() <= 60))
+        && (!('taxista' in d) || (d.taxista is string && d.taxista.size() <= 60));
+    }
     function fichaValida(d) {
       return d.keys().hasOnly(['nombre', 'unidad', 'placas', 'tel', 'activo', 'estado'])
         && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 60
@@ -64,6 +81,7 @@ service cloud.firestore {
     match /pedidos/{id} {
       // Cualquier cliente puede crear un pedido nuevo, con campos limitados y siempre "pendiente".
       allow create: if pedidoClienteValido(request.resource.data);
+      allow create: if esCentral() && pedidoCentralValido(request.resource.data);
       // El cliente cancela su pedido (por su código) mientras el taxi no ha llegado.
       // El taxista del viaje no puede usar esta regla: si él cancela, quedaría como si lo
       // hubiera cancelado el cliente y la central no vería quién dejó plantado al pasajero.
