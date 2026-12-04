@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guía del taxista · Taxi Seguro Perote</title>
+<meta name="description" content="Cómo usar la app del taxista de Taxi Seguro Perote: entrar, ponerte en turno, recibir viajes y terminarlos.">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --rojo:#E0352B; --rojo2:#C32A22; --tinta:#17181B; --gris:#5B5E66;
+    --linea:#E6E7EA; --suave:#F6F3F1; --ok:#1F9D57; --azul:#0A6CF0; --amarillo:#F0A500;
+    color-scheme:light;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    color:var(--tinta); background:#fff; line-height:1.5;
+    -webkit-text-size-adjust:100%;
+  }
+  .hoja{max-width:720px;margin:0 auto;padding:22px 20px 60px}
+  header{
+    display:flex;align-items:center;gap:16px;
+    background:var(--tinta);color:#fff;border-radius:18px;padding:20px 22px;margin-bottom:10px;
+  }
+  header svg{width:64px;height:64px;flex-shrink:0}
+  header h1{font-size:1.5rem;line-height:1.15;font-weight:800}
+  header p{color:#C7C9CE;font-size:.98rem;margin-top:3px}
+  .intro{background:var(--suave);border:1px solid var(--linea);border-radius:14px;padding:14px 16px;margin:16px 0 26px;font-size:1.02rem}
+  .intro b{color:var(--rojo2)}
+  .paso{display:flex;gap:16px;padding:18px 0;border-top:1px solid var(--linea)}
+  .num{flex-shrink:0;width:40px;height:40px;border-radius:50%;background:var(--rojo);color:#fff;
+    font-weight:800;font-size:1.2rem;display:flex;align-items:center;justify-content:center}
+  .paso h2{font-size:1.18rem;font-weight:800;margin-bottom:5px}
+  .paso p{font-size:1.04rem;margin-bottom:6px}
+  .paso .nota{color:var(--gris);font-size:.95rem}
+  .btn{display:inline-block;font-weight:700;font-size:.98rem;border-radius:10px;padding:5px 12px;margin:2px 2px;white-space:nowrap}
+  .b-google{background:#fff;border:1.5px solid #cfd2d8;color:#17181B}
+  .b-verde{background:#E7F7EE;border:1.5px solid var(--ok);color:#117a41}
+  .b-gris{background:#EEF0F3;border:1.5px solid #c7cbd2;color:#3a3d44}
+  .b-azul{background:#E7F0FE;border:1.5px solid var(--azul);color:#084ba8}
+  .b-rojo{background:#FDE9E7;border:1.5px solid var(--rojo);color:var(--rojo2)}
+  .ojo{background:#FFF7E6;border:1px solid #F3D48A;border-radius:14px;padding:16px 18px;margin-top:30px}
+  .ojo h3{font-size:1.1rem;margin-bottom:8px}
+  .ojo ul{margin:0;padding-left:20px}
+  .ojo li{margin:7px 0;font-size:1.02rem}
+  .ojo b{color:var(--rojo2)}
+  footer{margin-top:30px;text-align:center;color:var(--gris);font-size:.95rem}
+  footer b{color:var(--rojo2)}
+  .url{display:inline-block;background:var(--tinta);color:#fff;font-weight:800;border-radius:10px;padding:8px 16px;margin-top:8px;font-size:1.05rem}
+  @media print{
+    body{font-size:11.5pt}
+    header{background:#fff;color:#000;border:2px solid var(--tinta);border-radius:0}
+    header p{color:#333}
+    .url{background:#fff;color:#000;border:2px solid var(--tinta)}
+    .paso{break-inside:avoid}
+    .hoja{padding:0}
+  }
+</style>
+</head>
+<body>
+<div class="hoja">
+
+  <header>
+    <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+      <rect width="512" height="512" rx="96" fill="#1C1C1E"/>
+      <rect x="206" y="92" width="100" height="44" rx="10" fill="#E0352B"/>
+      <path d="M120 300l32-92c8-22 26-34 50-34h108c24 0 42 12 50 34l32 92z" fill="#fff"/>
+      <path d="M170 296l22-66c4-12 12-18 24-18h80c12 0 20 6 24 18l22 66z" fill="#2C2C2E"/>
+      <rect x="84" y="290" width="344" height="92" rx="34" fill="#fff"/>
+      <rect x="92" y="326" width="328" height="22" fill="#E0352B"/>
+      <circle cx="160" cy="388" r="38" fill="#111"/><circle cx="160" cy="388" r="16" fill="#8E8E93"/>
+      <circle cx="352" cy="388" r="38" fill="#111"/><circle cx="352" cy="388" r="16" fill="#8E8E93"/>
+      <rect x="104" y="356" width="40" height="20" rx="8" fill="#fff"/><rect x="368" y="356" width="40" height="20" rx="8" fill="#FF9F0A"/>
+    </svg>
+    <div>
+      <h1>Guía del taxista</h1>
+      <p>Taxi Seguro Perote · cómo recibir tus viajes</p>
+    </div>
+  </header>
+
+  <div class="intro">
+    Con esta app <b>la central te manda los viajes a tu celular</b>: ves quién te espera, a dónde va y
+    cuánto cobrar, y abres la ruta con un toque. No necesitas instalar nada de una tienda.
+  </div>
+
+  <div class="paso">
+    <div class="num">1</div>
+    <div>
+      <h2>Abre la app y entra con Google</h2>
+      <p>En tu celular abre <b>taxiperote.com.mx/taxista.html</b> y toca
+         <span class="btn b-google">Entrar con Google</span> con tu correo.</p>
+      <p class="nota">La central debe haberte registrado antes con ese mismo correo. Si te dice
+         “Cuenta no registrada”, avísale a la central para que te dé de alta.</p>
+    </div>
+  </div>
+
+  <div class="paso">
+    <div class="num">2</div>
+    <div>
+      <h2>Agrégala a tu pantalla de inicio</h2>
+      <p>Toca el menú del navegador y elige <b>“Agregar a pantalla de inicio”</b>. Así la abres
+         como cualquier app, con un toque.</p>
+      <p class="nota">La primera vez toca <span class="btn b-gris">🔔 Sí</span> para que suene cuando te llegue un viaje.</p>
+    </div>
+  </div>
+
+  <div class="paso">
+    <div class="num">3</div>
+    <div>
+      <h2>Ponte en turno para recibir viajes</h2>
+      <p>Arriba toca <span class="btn b-verde">🟢 En turno / libre</span>. Mientras estés en turno,
+         la central te ve disponible y te puede asignar viajes.</p>
+      <p class="nota">Al terminar tu jornada, toca <span class="btn b-gris">⚪ Fuera de turno</span>.</p>
+    </div>
+  </div>
+
+  <div class="paso">
+    <div class="num">4</div>
+    <div>
+      <h2>Te llega un viaje</h2>
+      <p>Suena un aviso y aparece el viaje con el <b>nombre del cliente, dónde recogerlo,
+         a dónde va y la tarifa</b>. Toca <span class="btn b-verde">Aceptar viaje</span>.</p>
+      <p class="nota">Toca el botón de <b>Google Maps</b> o <b>Waze</b> para que te lleve al punto.</p>
+    </div>
+  </div>
+
+  <div class="paso">
+    <div class="num">5</div>
+    <div>
+      <h2>Avisa cómo va el viaje</h2>
+      <p>Cuando arranques hacia el cliente, toca <span class="btn b-azul">Voy en camino</span>.
+         Al llegar por él, toca <span class="btn b-rojo">📍 Ya llegué</span>: el cliente lo ve en su app y la central se entera.</p>
+    </div>
+  </div>
+
+  <div class="paso">
+    <div class="num">6</div>
+    <div>
+      <h2>Termina y anota lo que cobraste</h2>
+      <p>Al dejar al cliente, toca <span class="btn b-gris">Terminar viaje</span> y
+         <b>escribe cuánto cobraste</b>. Con eso la central lleva tu corte del día.</p>
+      <p class="nota">Si no anotas nada, se toma la tarifa estimada.</p>
+    </div>
+  </div>
+
+  <div class="ojo">
+    <h3>⚠️ 3 cosas importantes</h3>
+    <ul>
+      <li><b>Deja la app abierta</b> mientras trabajas. Si bloqueas la pantalla, el celular la pausa:
+          puede que no suene el aviso y que la central deje de ver tu ubicación.</li>
+      <li><b>Solo ves tus viajes.</b> La central te los asigna por tu nombre; si algo no te aparece,
+          avísale a la central (puede ser que escribieron tu nombre distinto).</li>
+      <li><b>Tú nunca cancelas un viaje.</b> Si el cliente ya no lo quiere, la central lo cancela y
+          te avisa. Tú solo aceptas, avisas y terminas.</li>
+    </ul>
+  </div>
+
+  <footer>
+    ¿Dudas? Escribe a la <b>central</b>.<br>
+    <span class="url">taxiperote.com.mx/taxista.html</span>
+  </footer>
+
+</div>
+</body>
+</html>
