@@ -20,11 +20,12 @@ service cloud.firestore {
     function esMiPedido() {
       return esTaxista() && resource.data.taxista == fichaTaxista().nombre;
     }
-    // Avances permitidos al taxista: aceptar, ir en camino y terminar (nunca cancelar ni regresar).
+    // Avances permitidos al taxista: aceptar, ir en camino, avisar que llegó y terminar (nunca cancelar ni regresar).
     function avanceValido(antes, despues) {
       return (antes == 'pendiente' && despues == 'asignado')
-        || (antes == 'asignado' && despues in ['encamino', 'terminado'])
-        || (antes == 'encamino' && despues == 'terminado');
+        || (antes == 'asignado' && despues in ['encamino', 'llego', 'terminado'])
+        || (antes == 'encamino' && despues in ['llego', 'terminado'])
+        || (antes == 'llego' && despues == 'terminado');
     }
     function fichaValida(d) {
       return d.keys().hasOnly(['nombre', 'unidad', 'placas', 'activo', 'estado'])

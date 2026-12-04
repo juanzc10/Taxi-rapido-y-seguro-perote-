@@ -31,7 +31,7 @@ button{font:inherit;color:inherit}
 .turno .btn.act.fuera{background:#2a2a2c;border-color:var(--txt2)}
 .estado{margin-top:10px;font-size:.95rem}
 .pedido{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;border-left:5px solid var(--amar)}
-.pedido.asignado{border-color:var(--azul)}.pedido.encamino{border-color:var(--mor)}
+.pedido.asignado{border-color:var(--azul)}.pedido.encamino{border-color:var(--mor)}.pedido.llego{border-color:#30D158}
 .pedido.nuevo{animation:pulso 1s 3}
 @keyframes pulso{50%{background:#4a4420}}
 .fila{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
@@ -81,8 +81,8 @@ import { fb } from './firebase-lib.js';
 import { firebaseListo } from './firebase-config.js';
 const $ = id => document.getElementById(id);
 // Mismos estados que usa central.html.
-const ESTADOS = { pendiente: 'Pendiente', asignado: 'Asignado', encamino: 'En camino', terminado: 'Terminado', cancelado: 'Cancelado' };
-const ACTIVOS = ['pendiente', 'asignado', 'encamino'];
+const ESTADOS = { pendiente: 'Pendiente', asignado: 'Asignado', encamino: 'En camino', llego: 'Ya llegaste', terminado: 'Terminado', cancelado: 'Cancelado' };
+const ACTIVOS = ['pendiente', 'asignado', 'encamino', 'llego'];
 const TXT_TURNO = { libre: '🟢 Libre: la central te puede mandar viajes.', ocupado: '🔴 Ocupado: estás en un viaje.', fuera: '⚪ Fuera de turno.' };
 let f = null, ficha = null, correo = '', pedidos = [], sonido = true, primera = true, conocidos = new Set();
 let bajaFicha = null, bajaPedidos = null, nombreEscuchado = null;
@@ -251,7 +251,8 @@ function pintar() {
     const btn = (txt, cls, est, pregunta) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = txt; b.onclick = () => { if (!pregunta || confirm(pregunta)) avanzar(p, est, b); }; ac.appendChild(b); };
     if (p.estado === 'pendiente') btn('✅ Aceptar viaje', 'p', 'asignado');
     if (p.estado === 'asignado') btn('🚕 Voy en camino', 'm', 'encamino');
-    if (p.estado === 'asignado' || p.estado === 'encamino') btn('🏁 Terminar viaje', 'v', 'terminado', '¿Terminar este viaje?');
+    if (p.estado === 'asignado' || p.estado === 'encamino') btn('📍 Ya llegué', 'p', 'llego', '¿Avisar al cliente que ya llegaste?');
+    if (p.estado === 'asignado' || p.estado === 'encamino' || p.estado === 'llego') btn('🏁 Terminar viaje', 'v', 'terminado', '¿Terminar este viaje?');
     c.appendChild(ac); cont.appendChild(c);
   });
 }
