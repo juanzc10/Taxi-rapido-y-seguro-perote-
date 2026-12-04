@@ -83,6 +83,7 @@ const $ = id => document.getElementById(id);
 // Mismos estados que usa central.html.
 const ESTADOS = { pendiente: 'Pendiente', asignado: 'Asignado', encamino: 'En camino', llego: 'Ya llegaste', terminado: 'Terminado', cancelado: 'Cancelado' };
 const ACTIVOS = ['pendiente', 'asignado', 'encamino', 'llego'];
+let antesIds = [], terminadosPorMi = new Set();   // para avisar al taxista si la central o el cliente cancelan su viaje
 const TXT_TURNO = { libre: '🟢 Libre: la central te puede mandar viajes.', ocupado: '🔴 Ocupado: estás en un viaje.', fuera: '⚪ Fuera de turno.' };
 let f = null, ficha = null, correo = '', pedidos = [], sonido = true, primera = true, conocidos = new Set();
 // Actualización automática (actualizar.js): no se recarga mientras haya un viaje activo.
@@ -143,12 +144,19 @@ function escucharFicha() {
 function escucharPedidos(nombre) {
   if (bajaPedidos) bajaPedidos();
   const { collection, query, where, onSnapshot } = f.fs;
-  nombreEscuchado = nombre; primera = true; conocidos = new Set();
+  nombreEscuchado = nombre; primera = true; conocidos = new Set(); antesIds = [];
   bajaPedidos = onSnapshot(query(collection(f.db, 'pedidos'), where('taxista', '==', nombre), where('estado', 'in', ACTIVOS)), snap => {
     let nuevo = false;
     pedidos = snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }))
       .sort((a, b) => ms(a.creado) - ms(b.creado));
+    const ahora = new Set(pedidos.map(p => p.id));
+    const quitados = !primera ? antesIds.filter(x => !ahora.has(x.id) && !terminadosPorMi.has(x.id)) : [];
+    antesIds = pedidos.map(p => ({ id: p.id, nombre: p.nombre, recogida: p.recogida }));
     pedidos.forEach(p => { if (!conocidos.has(p.id)) { conocidos.add(p.id); if (!primera) { nuevo = true; p._nuevo = true; } } });
+    if (quitados.length) {
+      if (sonido) pitido(); try { navigator.vibrate && navigator.vibrate([500, 200, 500]); } catch (e) {}
+      setTimeout(() => alert('❌ Se canceló o se reasignó el viaje' + (quitados[0].nombre ? ' de ' + quitados[0].nombre : '') + (quitados[0].recogida ? ' (' + quitados[0].recogida + ')' : '') + '. Ya no tienes que ir.'), 50);
+    }
     primera = false; pintar();
     if (nuevo) { if (sonido) pitido(); try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {} }
   }, err => { const l = $('lista'); l.innerHTML = ''; const d = document.createElement('div'); d.className = 'aviso'; d.textContent = 'No se pudieron leer tus viajes: ' + err.message; l.appendChild(d); });
@@ -209,6 +217,7 @@ async function avanzar(p, estado, boton) {
   const { doc, updateDoc } = f.fs;
   boton.disabled = true;
   try {
+    if (estado === 'terminado') terminadosPorMi.add(p.id);
     await updateDoc(doc(f.db, 'pedidos', p.id), { estado });
     // Turno automático: ocupado mientras hay viaje; libre al terminar el último.
     const quedan = pedidos.filter(x => x.id !== p.id || estado !== 'terminado').length;
