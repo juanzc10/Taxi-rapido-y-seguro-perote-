@@ -561,5 +561,7 @@ $('repCsvViajes').onclick = () => bajar('viajes.csv', [['Fecha', 'Cliente', 'Tax
 $('reporte').addEventListener('toggle', () => { if ($('reporte').open && !filas.length) cargar(); });
 fb().then(fx => { f = fx; });
 </script>
+<script>window.puedeRecargar = () => !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);</script>
+<script src="actualizar.js" defer></script>
 </body>
 </html>
