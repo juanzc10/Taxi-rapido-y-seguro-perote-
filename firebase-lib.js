@@ -15,6 +15,14 @@ export function fb() {
 export async function registrarPedido(p) {
   const f = await fb(); if (!f) return false;
   const { collection, addDoc, serverTimestamp } = f.fs;
-  await addDoc(collection(f.db, 'pedidos'), { ...p, estado: 'pendiente', creado: serverTimestamp() });
-  return true;
+  const ref = await addDoc(collection(f.db, 'pedidos'), { ...p, estado: 'pendiente', creado: serverTimestamp() });
+  return ref.id;
+}
+// Sigue un pedido en vivo (el cliente solo puede leer el suyo, por su código). Devuelve la función para dejar de seguirlo.
+export async function seguirPedido(id, alCambiar, alFallar) {
+  const f = await fb(); if (!f) return () => {};
+  const { doc, onSnapshot } = f.fs;
+  return onSnapshot(doc(f.db, 'pedidos', id),
+    s => alCambiar(s.exists() ? s.data() : null),
+    e => alFallar && alFallar(e));
 }

@@ -108,6 +108,13 @@ button{font:inherit;color:inherit}
 .marca{position:fixed;z-index:1100;top:calc(var(--arriba) + 12px);left:14px;background:rgba(28,28,30,.88);border-radius:22px;padding:10px 14px;font-weight:700;font-size:.95rem;box-shadow:0 3px 12px rgba(0,0,0,.5)}
 .msg{display:none;position:fixed;z-index:1200;top:calc(var(--arriba) + 70px);left:14px;right:14px;max-width:460px;margin:0 auto;font-size:.88rem;line-height:1.35;border-radius:14px;padding:12px 40px 12px 14px;
   background:#3A1E1C;color:#FFC9C5;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+.seg{display:none;position:fixed;z-index:1150;top:calc(var(--arriba) + 70px);left:14px;right:14px;max-width:460px;margin:0 auto;border-radius:16px;padding:12px 40px 12px 14px;
+  background:#1C2B3A;color:#E5F1FF;box-shadow:0 4px 16px rgba(0,0,0,.5);font-size:.9rem;line-height:1.35}
+.seg.ver{display:block}.modo-pin .seg{display:none}
+.seg b{display:block;font-size:1rem;margin-bottom:2px}
+.seg a{color:#7CC4FF;text-decoration:underline}
+.seg.asignado,.seg.encamino{background:#10331F}.seg.terminado{background:#1F3A24}.seg.cancelado{background:#3A1E1C}
+.seg button{position:absolute;top:4px;right:4px;width:36px;height:36px;border:none;background:none;font-size:1rem;color:inherit;cursor:pointer}
 .msg.info{background:#16304F;color:#CFE6FF}
 .msg button{position:absolute;top:4px;right:4px;width:36px;height:36px;border:none;background:none;font-size:1rem;color:inherit;cursor:pointer}
 
@@ -228,6 +235,7 @@ button{font:inherit;color:inherit}
 <button type="button" class="btn-redondo gps" id="btnGps" aria-label="Usar mi ubicación (GPS)">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
 </button>
+<div class="seg" id="seg" role="status" aria-live="polite"><b id="segTitulo"></b><span id="segTexto"></span><button type="button" id="segCerrar" aria-label="Cerrar seguimiento">✕</button></div>
 <div class="msg" id="mensaje" role="status"><span id="mensajeTxt"></span><button type="button" id="cerrarMensaje" aria-label="Cerrar aviso">✕</button></div>
 
 <div class="hoja" id="hoja">
@@ -999,7 +1007,9 @@ function pedir() {
   if (nombre) datos.nombre = nombre; if (ref) datos.referencia = ref;
   if (d) { datos.destinoLat = d.lat; datos.destinoLon = d.lon; }
   if (cotizacion && d) datos.tarifa = cotizacion.total;
-  const registro = window.registrarPedido ? window.registrarPedido(datos).catch(() => {}) : Promise.resolve();
+  const registro = window.registrarPedido ? window.registrarPedido(datos).then(id => {
+    if (typeof id === 'string') { try { localStorage.setItem('taxiPedidoActivo', JSON.stringify({ id, t: Date.now() })); } catch (e) {} }
+  }).catch(() => {}) : Promise.resolve();
   enviando = true; setTimeout(() => { enviando = false; }, 4000);
   Promise.race([registro, esperar(2000)]).then(() => { location.href = url; });
 }
@@ -1147,8 +1157,35 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
 <script type="module">
-import { registrarPedido, fb } from './firebase-lib.js';
+import { registrarPedido, seguirPedido, fb } from './firebase-lib.js';
 window.registrarPedido = registrarPedido;
+// Seguimiento del pedido: al volver de WhatsApp el cliente ve si ya le asignaron taxista.
+(function seguimiento() {
+  const $ = id => document.getElementById(id), caja = $('seg');
+  let guardado = null, parar = null;
+  try { guardado = JSON.parse(localStorage.getItem('taxiPedidoActivo') || 'null'); } catch (e) {}
+  if (!guardado || typeof guardado.id !== 'string' || Date.now() - guardado.t > 4 * 3600 * 1000) { try { localStorage.removeItem('taxiPedidoActivo'); } catch (e) {} return; }
+  const olvidar = () => { if (parar) try { parar(); } catch (e) {} try { localStorage.removeItem('taxiPedidoActivo'); } catch (e) {} caja.classList.remove('ver'); };
+  $('segCerrar').addEventListener('click', olvidar);
+  const wa = 'https://wa.me/' + NUMERO_WHATSAPP;
+  function pintar(p) {
+    if (!p) { olvidar(); return; }
+    const E = {
+      pendiente:  ['📋 Pedido recibido', 'Estamos buscando tu taxi. Si pasan unos minutos, escríbenos por <a href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a>.'],
+      asignado:   ['🚕 Taxi asignado', ''],
+      encamino:   ['🚖 Tu taxi va en camino', ''],
+      terminado:  ['✅ Viaje terminado', 'Gracias por viajar con Taxi Seguro Perote.'],
+      cancelado:  ['❌ Pedido cancelado', 'Si fue un error, vuelve a pedir o escríbenos por <a href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a>.']
+    };
+    const e = E[p.estado]; if (!e) return;
+    caja.className = 'seg ver ' + p.estado;
+    $('segTitulo').textContent = e[0];
+    const tx = (p.estado === 'asignado' || p.estado === 'encamino') && p.taxista ? 'Conductor: ' + String(p.taxista).slice(0, 60) + '. ' : '';
+    const t = $('segTexto'); t.textContent = tx;
+    if (e[1]) { const s = document.createElement('span'); s.innerHTML = e[1]; t.appendChild(s); }
+  }
+  seguirPedido(guardado.id, pintar, () => {}).then(f => { parar = f; }).catch(() => {});
+})();
 // Carga Firebase antes de que el cliente toque "Pedir taxi" (si no, los 2 s de espera no alcanzan para registrarlo).
 window.precargarFirebase = () => { fb().catch(() => {}); };
 </script>
