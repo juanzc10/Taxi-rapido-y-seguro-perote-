@@ -113,7 +113,7 @@ button{font:inherit;color:inherit}
 .seg.ver{display:block}.modo-pin .seg{display:none}
 .seg b{display:block;font-size:1rem;margin-bottom:2px}
 .seg a{color:#7CC4FF;text-decoration:underline}
-.seg.asignado,.seg.encamino{background:#10331F}.seg.terminado{background:#1F3A24}.seg.cancelado{background:#3A1E1C}
+.seg.asignado,.seg.encamino,.seg.llego{background:#10331F}.seg.terminado{background:#1F3A24}.seg.cancelado{background:#3A1E1C}
 .seg button{position:absolute;top:4px;right:4px;width:36px;height:36px;border:none;background:none;font-size:1rem;color:inherit;cursor:pointer}
 .msg.info{background:#16304F;color:#CFE6FF}
 .msg button{position:absolute;top:4px;right:4px;width:36px;height:36px;border:none;background:none;font-size:1rem;color:inherit;cursor:pointer}
@@ -1174,6 +1174,7 @@ window.registrarPedido = registrarPedido;
       pendiente:  ['📋 Pedido recibido', 'Estamos buscando tu taxi. Si pasan unos minutos, escríbenos por <a href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a>.'],
       asignado:   ['🚕 Taxi asignado', ''],
       encamino:   ['🚖 Tu taxi va en camino', ''],
+      llego:      ['📍 ¡Tu taxi ya llegó!', 'Te espera en tu punto de recogida.'],
       terminado:  ['✅ Viaje terminado', 'Gracias por viajar con Taxi Seguro Perote.'],
       cancelado:  ['❌ Pedido cancelado', 'Si fue un error, vuelve a pedir o escríbenos por <a href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a>.']
     };
@@ -1181,7 +1182,7 @@ window.registrarPedido = registrarPedido;
     caja.className = 'seg ver ' + p.estado;
     $('segTitulo').textContent = e[0];
     const lin = [];
-    if (p.estado === 'asignado' || p.estado === 'encamino') {
+    if (p.estado === 'asignado' || p.estado === 'encamino' || p.estado === 'llego') {
       if (p.unidad) lin.push('Taxi #' + String(p.unidad).slice(0, 30));
       if (p.placas) lin.push('Placas: ' + String(p.placas).slice(0, 15));
       if (p.taxista) lin.push('Conductor: ' + String(p.taxista).slice(0, 60));
