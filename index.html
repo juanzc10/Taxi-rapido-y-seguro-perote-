@@ -904,7 +904,7 @@ function mostrarCotizacion(r, calculando) {
   const fija = tarifaFija(), total = fija ? fija.precio : t.total;
   const el = $('precio'); el.textContent = `${calculando ? '≈ ' : ''}$${total} MXN`; el.classList.toggle('calc', !!calculando);
   const partes = [`${r.kmViaje.toFixed(1)} km`, `~${Math.max(1, Math.round(r.minViaje))} min de viaje`,
-                  `el taxi llega en ~${Math.max(3, Math.round(r.minIda) + 2)} min`];
+                  `llegada aprox. ${Math.max(3, Math.round(r.minIda) + 2)} min (depende del tráfico y de la unidad)`];
   const extra = [];
   if (fija) extra.push(`tarifa fija ${fija.lugar}`);
   else { if (t.kmVacio > 0 && TARIFA.PRECIO_KM_VACIO > 0) extra.push(`incluye ${t.kmVacio.toFixed(1)} km de traslado fuera de la ciudad`);
