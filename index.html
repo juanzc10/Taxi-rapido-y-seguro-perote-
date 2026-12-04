@@ -1180,7 +1180,13 @@ window.registrarPedido = registrarPedido;
     const e = E[p.estado]; if (!e) return;
     caja.className = 'seg ver ' + p.estado;
     $('segTitulo').textContent = e[0];
-    const tx = (p.estado === 'asignado' || p.estado === 'encamino') && p.taxista ? 'Conductor: ' + String(p.taxista).slice(0, 60) + '. ' : '';
+    const lin = [];
+    if (p.estado === 'asignado' || p.estado === 'encamino') {
+      if (p.unidad) lin.push('Taxi #' + String(p.unidad).slice(0, 30));
+      if (p.placas) lin.push('Placas: ' + String(p.placas).slice(0, 15));
+      if (p.taxista) lin.push('Conductor: ' + String(p.taxista).slice(0, 60));
+    }
+    const tx = lin.length ? lin.join(' · ') + '. Verifica el número y las placas antes de subir. ' : '';
     const t = $('segTexto'); t.textContent = tx;
     if (e[1]) { const s = document.createElement('span'); s.innerHTML = e[1]; t.appendChild(s); }
   }
