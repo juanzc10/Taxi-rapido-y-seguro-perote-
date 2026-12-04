@@ -1011,7 +1011,10 @@ function pedir() {
   if (cotizacion && d) datos.tarifa = cotizacion.total;
   if (PAGOS[formaPago]) datos.pago = formaPago;
   const registro = window.registrarPedido ? window.registrarPedido(datos).then(id => {
-    if (typeof id === 'string') { try { localStorage.setItem('taxiPedidoActivo', JSON.stringify({ id, t: Date.now() })); } catch (e) {} }
+    if (typeof id === 'string') {
+      try { localStorage.setItem('taxiPedidoActivo', JSON.stringify({ id, t: Date.now() })); } catch (e) {}
+      if (window.seguirMiPedido) window.seguirMiPedido();   // engancha el seguimiento sin esperar a que se recargue la página
+    }
   }).catch(() => {}) : Promise.resolve();
   enviando = true; setTimeout(() => { enviando = false; }, 4000);
   Promise.race([registro, esperar(2000)]).then(() => { location.href = url; });
@@ -1090,7 +1093,7 @@ function pintarChips() {
 /* ---------------- Taxi ya: un toque desde la pantalla de inicio (?ya=1) ---------------- */
 // Toma tu ubicación y, tras 4 segundos (con botón Cancelar), manda el pedido por WhatsApp con tu nombre guardado.
 function modoTaxiYa() {
-  let activo = true, esperando = 0;
+  let activo = true;
   const caja = document.createElement('div');
   caja.setAttribute('role', 'alert');
   caja.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:9999;background:#2C2C2E;border:2px solid #34C759;border-radius:16px;padding:14px;color:#fff;font:600 1rem -apple-system,Segoe UI,Roboto,sans-serif;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)';
@@ -1098,21 +1101,31 @@ function modoTaxiYa() {
   cancelar.type = 'button'; cancelar.textContent = 'Cancelar';
   cancelar.style.cssText = 'margin-top:10px;min-height:44px;width:100%;border-radius:12px;border:1px solid #38383A;background:#3A3A3C;color:#fff;font:inherit;cursor:pointer';
   caja.append(txt, cancelar); document.body.appendChild(caja);
-  const cerrar = () => { activo = false; clearInterval(vigila); clearInterval(cuenta); caja.remove(); };
+  let cuenta = null, limite = 0, intentos = 0;
+  // Si la app se va a segundo plano, la cuenta vuelve a empezar: nunca se manda un pedido que el cliente no está viendo.
+  const alCambiarVista = () => { if (cuenta) limite = Date.now() + 4000; };
+  const cerrar = () => {
+    activo = false; clearInterval(vigila); clearInterval(cuenta); cuenta = null;
+    document.removeEventListener('visibilitychange', alCambiarVista); caja.remove();
+  };
   cancelar.onclick = cerrar;
+  document.addEventListener('visibilitychange', alCambiarVista);
   txt.textContent = '📍 Buscando tu ubicación…';
-  let cuenta = null, intentos = 0;
   const vigila = setInterval(() => {
     if (!activo) return;
     if (puntos.origen) {
       clearInterval(vigila);
       if (!$('nombre').value.trim()) { cerrar(); pedir(); return; }   // pide el nombre una sola vez
-      esperando = 4;
-      txt.textContent = '🚖 Pidiendo tu taxi en ' + esperando + '…';
+      limite = Date.now() + 4000;
+      txt.textContent = '🚖 Pidiendo tu taxi en 4…';
       cuenta = setInterval(() => {
-        esperando--;
-        if (esperando <= 0) { cerrar(); pedir(); } else txt.textContent = '🚖 Pidiendo tu taxi en ' + esperando + '…';
-      }, 1000);
+        if (document.hidden) { limite = Date.now() + 4000; return; }   // sin la app a la vista no se manda
+        const falta = Math.ceil((limite - Date.now()) / 1000);
+        if (falta <= 0) { cerrar(); pedir(); return; }
+        txt.textContent = '🚖 Pidiendo tu taxi en ' + falta + '…';
+      }, 250);
+    } else if (estadoGPS === 'falló') {
+      cerrar();   // el GPS ya avisó qué pasó (permiso, señal); el cliente marca el punto en el mapa
     } else if (++intentos > 60) { cerrar(); mostrarMensaje('No se encontró tu ubicación. Márcala en el mapa y toca "Pedir".'); }
   }, 500);
 }
@@ -1166,14 +1179,16 @@ window.registrarPedido = registrarPedido;
 // Seguimiento del pedido: al volver de WhatsApp el cliente ve si ya le asignaron taxista.
 (function seguimiento() {
   const $ = id => document.getElementById(id), caja = $('seg');
-  let guardado = null, parar = null;
-  try { guardado = JSON.parse(localStorage.getItem('taxiPedidoActivo') || 'null'); } catch (e) {}
-  if (!guardado || typeof guardado.id !== 'string' || Date.now() - guardado.t > 4 * 3600 * 1000) { try { localStorage.removeItem('taxiPedidoActivo'); } catch (e) {} return; }
-  const olvidar = () => { if (parar) try { parar(); } catch (e) {} try { localStorage.removeItem('taxiPedidoActivo'); } catch (e) {} caja.classList.remove('ver'); };
+  let parar = null, idActual = null, token = 0;
+  // Deja de seguir el pedido (sin olvidarlo): libera el escucha de Firebase.
+  const soltar = () => { token++; idActual = null; if (parar) { try { parar(); } catch (e) {} parar = null; } };
+  const olvidar = () => { soltar(); try { localStorage.removeItem('taxiPedidoActivo'); } catch (e) {} caja.classList.remove('ver'); };
   $('segCerrar').addEventListener('click', olvidar);
   const wa = 'https://wa.me/' + NUMERO_WHATSAPP;
-  function pintar(p) {
-    if (!p) { olvidar(); return; }
+  function pintar(p, id) {
+    // Sin datos (sin señal, o el pedido ya no existe): solo se oculta el aviso; el pedido no se olvida
+    // para poder seguirlo cuando vuelva el internet. A las 4 h se descarta solo.
+    if (!p) { caja.classList.remove('ver'); return; }
     const E = {
       pendiente:  ['📋 Pedido recibido', 'Estamos buscando tu taxi. Si pasan unos minutos, escríbenos por <a href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a>.'],
       asignado:   ['🚕 Taxi asignado', ''],
@@ -1205,7 +1220,7 @@ window.registrarPedido = registrarPedido;
           b.onmouseenter = () => [...fila.children].forEach((x, i) => { x.textContent = i < n ? '⭐' : '☆'; });
           b.onclick = async () => {
             [...fila.children].forEach((x, i) => { x.textContent = i < n ? '⭐' : '☆'; x.disabled = true; });
-            try { await calificarPedido(guardado.id, n); } catch (er) { [...fila.children].forEach(x => { x.disabled = false; }); alert('No se pudo enviar tu calificación.'); }
+            try { await calificarPedido(id, n); } catch (er) { [...fila.children].forEach(x => { x.disabled = false; }); alert('No se pudo enviar tu calificación.'); }
           };
           fila.appendChild(b);
         }
@@ -1218,13 +1233,42 @@ window.registrarPedido = registrarPedido;
       b.onclick = async () => {
         if (!confirm('¿Cancelar tu pedido de taxi?')) return;
         b.disabled = true; b.textContent = 'Cancelando…';
-        try { await cancelarPedido(guardado.id); }
+        try { await cancelarPedido(id); }
         catch (er) { b.disabled = false; b.textContent = 'Cancelar pedido'; alert('No se pudo cancelar. Escríbenos por WhatsApp.'); }
       };
       t.appendChild(document.createElement('br')); t.appendChild(b);
     }
   }
-  seguirPedido(guardado.id, pintar, () => {}).then(f => { parar = f; }).catch(() => {});
+  // Lee el pedido guardado en este celular (se descarta solo a las 4 h).
+  function leerGuardado() {
+    let g = null;
+    try { g = JSON.parse(localStorage.getItem('taxiPedidoActivo') || 'null'); } catch (e) {}
+    if (!g || typeof g.id !== 'string' || Date.now() - g.t > 4 * 3600 * 1000) {
+      if (g) try { localStorage.removeItem('taxiPedidoActivo'); } catch (e) {}
+      return null;
+    }
+    return g;
+  }
+  // Se engancha al pedido guardado. Se vuelve a llamar al reabrir la app, al recuperar internet y al pedir
+  // un taxi nuevo: al volver de WhatsApp el navegador suele restaurar la página sin ejecutar otra vez los scripts.
+  function arrancar() {
+    const g = leerGuardado();
+    if (!g) { if (idActual) { soltar(); caja.classList.remove('ver'); } return; }
+    if (idActual === g.id) return;            // ya lo estamos siguiendo
+    soltar();
+    idActual = g.id;
+    const t = ++token, id = g.id;
+    seguirPedido(id,
+      p => { if (t === token) pintar(p, id); },
+      () => { if (t === token) soltar(); })    // se cayó el escucha: se reintenta al volver o al recuperar señal
+      .then(f => { if (t === token) parar = f; else try { f(); } catch (e) {} })
+      .catch(() => { if (t === token) idActual = null; });
+  }
+  window.seguirMiPedido = arrancar;
+  arrancar();
+  window.addEventListener('pageshow', arrancar);
+  window.addEventListener('online', arrancar);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) arrancar(); });
 })();
 // Carga Firebase antes de que el cliente toque "Pedir taxi" (si no, los 2 s de espera no alcanzan para registrarlo).
 window.precargarFirebase = () => { fb().catch(() => {}); };
