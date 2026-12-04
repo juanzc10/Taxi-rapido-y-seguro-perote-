@@ -256,7 +256,7 @@ button{font:inherit;color:inherit}
         <div class="detalle" id="detalle">Elige tu destino para ver el precio.</div>
         <div class="nota">Precio aproximado por kilómetros y minutos. El conductor lo confirma por WhatsApp.</div>
       </div>
-      <div class="campo"><span>🙋</span><input id="nombre" type="text" autocomplete="name" placeholder="Tu nombre" maxlength="60" required aria-required="true"></div>
+      <div class="campo"><span>🙋</span><input id="nombre" type="text" autocomplete="name" placeholder="Tu nombre (para que te ubique el taxista)" maxlength="60" required aria-required="true"></div>
       <div class="campo"><span>🏠</span><input id="referencia" type="text" placeholder="Referencia: casa azul, frente a la tienda…" maxlength="120"></div>
       <div class="pago" role="group" aria-label="Forma de pago">
         <button type="button" id="pagoEfectivo" aria-pressed="true">💵 Efectivo</button>
@@ -915,6 +915,14 @@ function mostrarCotizacion(r, calculando) {
   $('resumen').style.display = 'block';
   cotizacion = { total, kmViaje: r.kmViaje, minViaje: r.minViaje, nocturno: t.nocturno && !fija, aproximado: r.aproximado || calculando };
   pintarBoton();
+  abrirPanelPrimeraVez();
+}
+// Primera vez (sin nombre guardado): al salir el precio se abre el panel para que se vean el nombre y la forma de pago.
+let panelAutoAbierto = false;
+function abrirPanelPrimeraVez() {
+  if (panelAutoAbierto || modoPin || $('nombre').value.trim()) return;
+  panelAutoAbierto = true;
+  $('hoja').classList.add('expandida');
 }
 async function recalcular() {
   const n = ++folio, o = puntos.origen, d = puntos.destino;
