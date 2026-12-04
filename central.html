@@ -496,7 +496,11 @@ fb().then(f => {
   let baja = null;
   f.au.onAuthStateChanged(f.auth, u => {
     if (baja) { baja(); baja = null; }
-    if (u) baja = onSnapshot(collection(f.db, 'taxistas'), snap => pintar(snap.docs), err => { $('regErr').textContent = 'No se pudo leer taxistas: ' + err.message; });
+    // Si no se pueden leer las fichas, la central debe poder seguir asignando a mano (como antes de la app).
+    if (u) baja = onSnapshot(collection(f.db, 'taxistas'), snap => pintar(snap.docs), err => {
+      $('regErr').textContent = 'No se pudo leer taxistas: ' + err.message;
+      if (!window.__taxiDatos) { window.__taxiDatos = {}; window.dispatchEvent(new Event('taxi-datos')); }
+    });
   });
   function pintar(docs) {
     const mapa = {}; docs.forEach(d => { const x = d.data(); if (x.nombre) mapa[x.nombre.trim().toLowerCase()] = { id: d.id, nombre: x.nombre, unidad: x.unidad || '', placas: x.placas || '', tel: x.tel || '', activo: x.activo, estado: x.estado || 'fuera' }; });
