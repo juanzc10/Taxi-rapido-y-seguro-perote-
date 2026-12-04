@@ -40,12 +40,18 @@ service cloud.firestore {
     match /pedidos/{id} {
       // Cualquier cliente puede crear un pedido nuevo, con campos limitados y siempre "pendiente".
       allow create: if request.resource.data.keys().hasOnly(
-          ['nombre','recogida','recogidaLat','recogidaLon','referencia','destino','destinoLat','destinoLon','tarifa','estado','creado'])
+          ['nombre','recogida','recogidaLat','recogidaLon','referencia','destino','destinoLat','destinoLon','tarifa','pago','estado','creado'])
         && request.resource.data.estado == 'pendiente'
         && request.resource.data.creado == request.time
         && request.resource.data.recogida is string && request.resource.data.recogida.size() < 300
         && (!('nombre' in request.resource.data) || request.resource.data.nombre.size() < 80)
-        && (!('referencia' in request.resource.data) || request.resource.data.referencia.size() < 200);
+        && (!('referencia' in request.resource.data) || request.resource.data.referencia.size() < 200)
+        && (!('pago' in request.resource.data) || request.resource.data.pago in ['efectivo', 'transferencia', 'tarjeta']);
+      // El cliente cancela su pedido (por su código) mientras el taxi no ha llegado.
+      allow update: if resource.data.estado in ['pendiente', 'asignado', 'encamino']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'canceladoPor'])
+        && request.resource.data.estado == 'cancelado'
+        && request.resource.data.canceladoPor == 'cliente';
       // El cliente sigue su pedido leyéndolo por su código (id aleatorio de 20 caracteres); no puede listar pedidos.
       allow get: if true;
       // Solo la central (correos de la lista) puede ver y cambiar pedidos.

@@ -18,6 +18,12 @@ export async function registrarPedido(p) {
   const ref = await addDoc(collection(f.db, 'pedidos'), { ...p, estado: 'pendiente', creado: serverTimestamp() });
   return ref.id;
 }
+// El cliente cancela su propio pedido (por su código).
+export async function cancelarPedido(id) {
+  const f = await fb(); if (!f) throw new Error('sin conexión');
+  const { doc, updateDoc } = f.fs;
+  await updateDoc(doc(f.db, 'pedidos', id), { estado: 'cancelado', canceladoPor: 'cliente' });
+}
 // Sigue un pedido en vivo (el cliente solo puede leer el suyo, por su código). Devuelve la función para dejar de seguirlo.
 export async function seguirPedido(id, alCambiar, alFallar) {
   const f = await fb(); if (!f) return () => {};

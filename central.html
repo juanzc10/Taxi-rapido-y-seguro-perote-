@@ -15,6 +15,11 @@ body{background:var(--bg);color:var(--txt);padding:12px;max-width:900px;margin:0
 [hidden]{display:none!important}
 h1{font-size:1.3rem}
 header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+header h1{font-size:1.1rem;line-height:1.2}.tools{display:flex;gap:6px;flex-shrink:0}.btn.ico{width:42px;padding:8px 0;font-size:1.1rem}.btn.ico.off{opacity:.45}
+.alerta-c{position:fixed;left:10px;right:10px;top:10px;z-index:2000;max-width:520px;margin:0 auto;background:#5a2623;color:#FFD9D5;border-radius:14px;padding:12px 40px 12px 14px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.6)}
+.alerta-c button{position:absolute;top:6px;right:6px;width:32px;height:32px;border:none;background:none;color:inherit;font-size:1rem}
+.pago-c{font-size:.8rem;color:var(--txt2);margin-left:6px}
+.menu-msg{display:flex;flex-direction:column;gap:6px;flex-basis:100%}.menu-msg[hidden]{display:none}
 button,input{font:inherit;color:inherit}
 .btn{border:none;border-radius:10px;padding:10px 14px;background:#3A3A3C;cursor:pointer;min-height:42px}
 .btn.p{background:var(--azul)}.btn.v{background:var(--verde);color:#000}.btn.r{background:#5a2623}
@@ -68,7 +73,7 @@ input{background:var(--card);border:1px solid var(--borde);border-radius:10px;pa
 </section>
 
 <section id="vistaPanel" hidden>
-  <header><h1>🚖 Central Taxi Seguro Perote</h1><div><button class="btn" id="btnSonido">🔔 Sonido: sí</button> <button class="btn" id="btnPantalla">🔆 Pantalla: encendida</button> <button class="btn" id="btnSalir">Salir</button></div></header>
+  <header><h1>🚖 Central Taxi Seguro Perote</h1><div class="tools"><button class="btn ico" id="btnSonido" title="Sonido: sí" aria-label="Sonido: sí">🔔</button><button class="btn ico" id="btnPantalla" title="Pantalla encendida" aria-label="Pantalla encendida">🔆</button><button class="btn" id="btnSalir">Salir</button></div></header>
   <div class="res">
     <div><small>Pendientes</small><b id="rPend">0</b></div>
     <div><small>Terminados hoy</small><b id="rTerm">0</b></div>
@@ -130,6 +135,7 @@ const $ = id => document.getElementById(id);
 const ESTADOS = { pendiente: 'Pendiente', asignado: 'Asignado', encamino: 'En camino', llego: '📍 Ya llegó', terminado: 'Terminado', cancelado: 'Cancelado' };
 const FILTROS = [['activos', 'Activos'], ['terminado', 'Terminados'], ['cancelado', 'Cancelados'], ['todos', 'Todos']];
 const norm = t => (t || '').trim().toLowerCase();
+const PAGO_TXT = { efectivo: '· 💵 Efectivo', transferencia: '· 🏦 Transferencia', tarjeta: '· 💳 Tarjeta' };
 let flota = [], fuera = new Set(), tels = {};   // se guarda en este aparato (no requiere cambios en Firebase)
 try { flota = JSON.parse(localStorage.getItem('taxiFlota') || '[]'); fuera = new Set(JSON.parse(localStorage.getItem('taxiFuera') || '[]')); tels = JSON.parse(localStorage.getItem('taxiTels') || '{}') || {}; } catch (e) {}
 const guardarFlota = () => { try { localStorage.setItem('taxiFlota', JSON.stringify(flota)); localStorage.setItem('taxiFuera', JSON.stringify([...fuera])); localStorage.setItem('taxiTels', JSON.stringify(tels)); } catch (e) {} };
@@ -167,6 +173,7 @@ async function pedirPantalla() {
   try { bloqueo = await navigator.wakeLock.request('screen'); bloqueo.addEventListener('release', () => { bloqueo = null; }); } catch (e) {}
 }
 function liberarPantalla() { try { if (bloqueo) bloqueo.release(); } catch (e) {} bloqueo = null; }
+const abiertos = new Set();   // pedidos con el menú de mensajes abierto (sobrevive al repintado)
 let filtro = 'activos', pedidos = [], sonido = true, primera = true, conocidos = new Set(), estPrev = {}, f = null;
 
 if (!firebaseListo()) { $('vistaConfig').hidden = false; }
@@ -186,13 +193,13 @@ async function init() {
   };
   $('btnSalir').onclick = () => signOut(f.auth);
   // Pantalla encendida: con la pantalla apagada Android pausa la página y no suenan los avisos.
-  const ponerPantallaTxt = () => { $('btnPantalla').textContent = !('wakeLock' in navigator) ? '🔆 Pantalla: no disponible' : '🔆 Pantalla: ' + (pantalla ? 'encendida' : 'normal'); };
+  const ponerPantallaTxt = () => { const b = $('btnPantalla'), t = !('wakeLock' in navigator) ? 'Pantalla: no disponible' : pantalla ? 'Pantalla encendida' : 'Pantalla normal (se puede apagar)'; b.title = t; b.setAttribute('aria-label', t); b.classList.toggle('off', !pantalla || !('wakeLock' in navigator)); };
   $('btnPantalla').onclick = () => { if (!('wakeLock' in navigator)) { alert('Este navegador no permite mantener la pantalla encendida. Desactiva el bloqueo automático del celular o usa Chrome.'); return; }
     pantalla = !pantalla; try { localStorage.setItem('taxiPantalla', pantalla ? '1' : '0'); } catch (e) {} ponerPantallaTxt(); if (pantalla) pedirPantalla(); else liberarPantalla(); };
   ponerPantallaTxt(); pedirPantalla();
   document.addEventListener('pointerdown', pedirPantalla, { once: true });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) pedirPantalla(); });
-  $('btnSonido').onclick = () => { sonido = !sonido; $('btnSonido').textContent = '🔔 Sonido: ' + (sonido ? 'sí' : 'no'); if (sonido) pitido(); };
+  $('btnSonido').onclick = () => { sonido = !sonido; const b = $('btnSonido'); b.textContent = sonido ? '🔔' : '🔕'; b.title = 'Sonido: ' + (sonido ? 'sí' : 'no'); b.setAttribute('aria-label', b.title); b.classList.toggle('off', !sonido); if (sonido) pitido(); };
   FILTROS.forEach(([k, t]) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = t; b.dataset.k = k; b.onclick = () => { filtro = k; pintar(); }; $('tabs').appendChild(b); });
   $('formTaxi').onsubmit = e => {
     e.preventDefault();
@@ -214,7 +221,15 @@ function escuchar() {
   return onSnapshot(query(collection(f.db, 'pedidos'), orderBy('creado', 'desc'), limit(100)), snap => {
     let nuevo = false, llegada = false;
     pedidos = snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }));
-    pedidos.forEach(p => { if (!primera && p.estado === 'llego' && estPrev[p.id] && estPrev[p.id] !== 'llego') llegada = true; estPrev[p.id] = p.estado; });
+    pedidos.forEach(p => {
+      const antes = estPrev[p.id];
+      if (!primera && p.estado === 'llego' && antes && antes !== 'llego') llegada = true;
+      if (!primera && p.estado === 'cancelado' && p.canceladoPor === 'cliente' && antes && antes !== 'cancelado') {
+        llegada = true;
+        alertaCentral('❌ ' + (p.nombre || 'Un cliente') + ' canceló su pedido' + (p.taxista ? '. Avísale a ' + p.taxista + '.' : '.') + ' (' + (p.recogida || '') + ')');
+      }
+      estPrev[p.id] = p.estado;
+    });
     pedidos.forEach(p => { if (!conocidos.has(p.id)) { conocidos.add(p.id); if (!primera && p.estado === 'pendiente') { nuevo = true; p._nuevo = true; } } });
     primera = false; pintar();
     if ((nuevo || llegada) && sonido) pitido();
@@ -265,6 +280,11 @@ function textoLlegada(p) {
   l.push('📍 Te espera en: ' + (p.recogida || 'tu ubicación'));
   l.push('', 'Verifica el número y las placas antes de subir. Taxi Seguro Perote.');
   return l.join('\n');
+}
+function alertaCentral(txt) {
+  const a = document.createElement('div'); a.className = 'alerta-c'; a.setAttribute('role', 'alert'); a.textContent = txt;
+  const x = document.createElement('button'); x.textContent = '✕'; x.setAttribute('aria-label', 'Cerrar'); x.onclick = () => a.remove();
+  a.appendChild(x); document.body.appendChild(a); setTimeout(() => a.remove(), 60000);
 }
 async function copiarTexto(t) {
   try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
@@ -331,6 +351,10 @@ function pintarFlota() {
       x.onclick = () => { if (confirm('¿Quitar a ' + n + ' de la lista?')) { flota = flota.filter(y => norm(y) !== norm(n)); fuera.delete(norm(n)); guardarFlota(); pintar(); } };
       c.append(tg, tf);
       if (!d) c.append(x);   // los registrados con app se quitan en "App del taxista"
+    } else {
+      const tf = document.createElement('button'); tf.title = telDe(n) ? 'Llamar: ' + telDe(n) : 'Agregar WhatsApp'; tf.textContent = telDe(n) ? '📞' : '➕📞';
+      tf.onclick = () => { const t = telDe(n); if (t) location.href = 'tel:+' + t; else if (pedirTel(n)) pintar(); };
+      c.append(tf);
     }
     cont.appendChild(c);
   });
@@ -381,8 +405,9 @@ function pintarLista() {
     const c = document.createElement('div'); c.className = 'pedido ' + p.estado + (p._nuevo ? ' nuevo' : '');
     const top = document.createElement('div'); top.className = 'fila';
     const h = document.createElement('span'); h.className = 'hora';
-    h.textContent = (p.creado && p.creado.toDate ? p.creado.toDate().toLocaleString('es-MX', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' }) : 'ahora') + ' · ' + (ESTADOS[p.estado] || p.estado);
+    h.textContent = (p.creado && p.creado.toDate ? p.creado.toDate().toLocaleString('es-MX', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' }) : 'ahora') + ' · ' + (ESTADOS[p.estado] || p.estado) + (p.estado === 'cancelado' && p.canceladoPor === 'cliente' ? ' por el cliente' : '');
     const t = document.createElement('span'); t.className = 'tarifa'; t.textContent = p.tarifa ? '$' + p.tarifa : 'tarifa por confirmar';
+    if (PAGO_TXT[p.pago]) { const pg = document.createElement('span'); pg.className = 'pago-c'; pg.textContent = PAGO_TXT[p.pago]; h.appendChild(pg); }
     top.append(h, t); c.appendChild(top);
     if (p.estado === 'pendiente' && p.creado && p.creado.toDate) {
       const w = document.createElement('div'); w.className = 'dato espera'; w.dataset.t = p.creado.toDate().getTime(); c.appendChild(w);
@@ -405,20 +430,25 @@ function pintarLista() {
       cambiar(p, est, tx && (tx !== (p.taxista || '') || est === 'asignado') ? { taxista: tx, ...extraTaxi(tx) } : {});   // el taxista escrito se guarda junto con el estado
     }; ac.appendChild(b); };
     if (['pendiente', 'asignado', 'encamino', 'llego'].includes(p.estado) && norm(p.taxista)) {
-      const w = document.createElement('button'); w.className = 'btn v'; w.textContent = '📲 Avisar por WhatsApp';
+      // Un solo botón "Mensajes" que abre las dos opciones: al taxista (WhatsApp) y al cliente (copiar).
+      const llego = p.estado === 'llego';
+      const m = document.createElement('button'); m.className = 'btn ' + (llego ? 'p' : 'v'); m.textContent = llego ? '📲 Mensajes · ya llegó ▾' : '📲 Mensajes ▾';
+      const menu = document.createElement('div'); menu.className = 'menu-msg'; menu.hidden = !abiertos.has(p.id);
+      m.onclick = () => { menu.hidden = !menu.hidden; if (menu.hidden) abiertos.delete(p.id); else abiertos.add(p.id); };
+      const w = document.createElement('button'); w.className = 'btn'; w.textContent = '🚕 Mandar viaje al taxista (WhatsApp)';
       w.onclick = () => {
         if (!telDe(p.taxista) && !pedirTel(p.taxista)) return;
         const t = telDe(p.taxista); if (!t) return;
         window.open('https://wa.me/' + t + '?text=' + encodeURIComponent(textoViaje(p)), '_blank', 'noopener');
-        pintar();
       };
-      ac.appendChild(w);
-    }
-    if (['asignado', 'encamino', 'llego'].includes(p.estado) && norm(p.taxista)) {
-      const llego = p.estado === 'llego', rotulo = llego ? '📋 Copiar aviso: ya llegó' : '📋 Copiar mensaje al cliente';
-      const cp = document.createElement('button'); cp.className = 'btn ' + (llego ? 'p' : 'v'); cp.textContent = rotulo;
-      cp.onclick = async () => { const ok = await copiarTexto(llego ? textoLlegada(p) : textoCliente(p)); cp.textContent = ok ? '✅ Copiado: pégalo en el chat' : 'No se pudo copiar'; setTimeout(() => { cp.textContent = rotulo; }, 2500); };
-      ac.appendChild(cp);
+      menu.appendChild(w);
+      if (p.estado !== 'pendiente') {
+        const rotulo = llego ? '📋 Copiar aviso al cliente: ya llegó' : '📋 Copiar mensaje al cliente (taxi y placas)';
+        const cp = document.createElement('button'); cp.className = 'btn'; cp.textContent = rotulo;
+        cp.onclick = async () => { const ok = await copiarTexto(llego ? textoLlegada(p) : textoCliente(p)); cp.textContent = ok ? '✅ Copiado: pégalo en el chat del cliente' : 'No se pudo copiar'; setTimeout(() => { cp.textContent = rotulo; }, 2500); };
+        menu.appendChild(cp);
+      }
+      ac.appendChild(m); ac.appendChild(menu);
     }
     if (p.estado === 'pendiente') btn('Asignar', 'p', 'asignado');
     if (p.estado === 'asignado') btn('En camino', 'p', 'encamino');
@@ -577,19 +607,20 @@ async function cargar() {
 function pintar(titulo) {
   const com = Math.max(0, Math.min(100, parseFloat($('repComision').value) || 0));
   try { localStorage.setItem('taxiComision', $('repComision').value); } catch (e) {}
-  const por = new Map(); let cancel = 0, abiertos = 0;
+  const por = new Map(), porPago = { efectivo: 0, transferencia: 0, tarjeta: 0, '': 0 }; let cancel = 0, abiertos = 0;
   filas.forEach(p => {
     if (p.estado === 'cancelado') { cancel++; return; }
     if (p.estado !== 'terminado') { abiertos++; return; }
     const k = norm(p.taxista) || '(sin taxista)';
     const r = por.get(k) || { nombre: (p.taxista || '').trim() || '(sin taxista)', viajes: 0, total: 0 };
     r.viajes++; r.total += Number(p.tarifa) || 0; por.set(k, r);
+    porPago[porPago[p.pago] !== undefined ? p.pago : ''] += Number(p.tarifa) || 0;
   });
   resumen = [...por.values()].sort((a, b) => b.total - a.total).map(r => ({ ...r, prom: r.viajes ? r.total / r.viajes : 0, comision: r.total * com / 100 }));
   const viajes = resumen.reduce((s, r) => s + r.viajes, 0), total = resumen.reduce((s, r) => s + r.total, 0);
   $('repTitulo').textContent = titulo;
   $('repTotales').innerHTML = '';
-  [['Viajes terminados', viajes], ['Total cobrado', peso(total)], ['Promedio por viaje', viajes ? peso(total / viajes) : '—'], ['Cancelados', cancel], ['Sin terminar', abiertos]]
+  [['Viajes terminados', viajes], ['Total cobrado', peso(total)], ['Promedio por viaje', viajes ? peso(total / viajes) : '—'], ['💵 Efectivo', peso(porPago.efectivo)], ['🏦 Transferencia', peso(porPago.transferencia)], ['💳 Tarjeta', peso(porPago.tarjeta)]].concat(porPago[''] ? [['Sin forma de pago', peso(porPago[''])]] : []).concat([['Cancelados', cancel], ['Sin terminar', abiertos]])
     .forEach(([t, v]) => { const d = document.createElement('div'); const s = document.createElement('small'); s.textContent = t; const b = document.createElement('b'); b.textContent = v; d.append(s, b); $('repTotales').appendChild(d); });
   const tb = $('repTabla'); tb.innerHTML = '';
   const cab = document.createElement('tr'); ['Taxista', 'Viajes', 'Total', 'Promedio'].concat(com ? ['Comisión ' + com + '%'] : []).forEach(t => { const th = document.createElement('th'); th.textContent = t; cab.appendChild(th); }); tb.appendChild(cab);
@@ -607,8 +638,8 @@ $('repActualizar').onclick = cargar;
 $('repRango').onchange = cargar;
 $('repComision').oninput = () => { if (filas.length) pintar($('repTitulo').textContent); };
 $('repCsvResumen').onclick = () => bajar('resumen-taxistas.csv', [['Taxista', 'Viajes', 'Total', 'Promedio', 'Comision']].concat(resumen.map(r => [r.nombre, r.viajes, Math.round(r.total), Math.round(r.prom), Math.round(r.comision)])));
-$('repCsvViajes').onclick = () => bajar('viajes.csv', [['Fecha', 'Cliente', 'Taxista', 'Recogida', 'Destino', 'Tarifa', 'Estado']].concat(
-  filas.map(p => [p.creado && p.creado.toDate ? p.creado.toDate().toLocaleString('es-MX') : '', p.nombre, p.taxista, p.recogida, p.destino, p.tarifa || '', p.estado])));
+$('repCsvViajes').onclick = () => bajar('viajes.csv', [['Fecha', 'Cliente', 'Taxista', 'Recogida', 'Destino', 'Tarifa', 'Pago', 'Estado']].concat(
+  filas.map(p => [p.creado && p.creado.toDate ? p.creado.toDate().toLocaleString('es-MX') : '', p.nombre, p.taxista, p.recogida, p.destino, p.tarifa || '', p.pago || '', p.estado + (p.canceladoPor === 'cliente' ? ' (cliente)' : '')])));
 $('reporte').addEventListener('toggle', () => { if ($('reporte').open && !filas.length) cargar(); });
 fb().then(fx => { f = fx; });
 </script>

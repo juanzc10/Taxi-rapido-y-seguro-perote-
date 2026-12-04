@@ -114,6 +114,7 @@ button{font:inherit;color:inherit}
 .seg b{display:block;font-size:1rem;margin-bottom:2px}
 .seg a{color:#7CC4FF;text-decoration:underline}
 .seg.asignado,.seg.encamino,.seg.llego{background:#10331F}.seg.terminado{background:#1F3A24}.seg.cancelado{background:#3A1E1C}
+.seg .segCancelar{position:static;width:auto;height:auto;margin-top:8px;padding:7px 12px;border-radius:10px;background:rgba(255,255,255,.12);font-size:.85rem;font-weight:600}
 .seg button{position:absolute;top:4px;right:4px;width:36px;height:36px;border:none;background:none;font-size:1rem;color:inherit;cursor:pointer}
 .msg.info{background:#16304F;color:#CFE6FF}
 .msg button{position:absolute;top:4px;right:4px;width:36px;height:36px;border:none;background:none;font-size:1rem;color:inherit;cursor:pointer}
@@ -1007,6 +1008,7 @@ function pedir() {
   if (nombre) datos.nombre = nombre; if (ref) datos.referencia = ref;
   if (d) { datos.destinoLat = d.lat; datos.destinoLon = d.lon; }
   if (cotizacion && d) datos.tarifa = cotizacion.total;
+  if (PAGOS[formaPago]) datos.pago = formaPago;
   const registro = window.registrarPedido ? window.registrarPedido(datos).then(id => {
     if (typeof id === 'string') { try { localStorage.setItem('taxiPedidoActivo', JSON.stringify({ id, t: Date.now() })); } catch (e) {} }
   }).catch(() => {}) : Promise.resolve();
@@ -1158,7 +1160,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 window.puedeRecargar = () => !modoPin && !enviando && !puntos.destino && !new URLSearchParams(location.search).has('ya') && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
 </script>
 <script type="module">
-import { registrarPedido, seguirPedido, fb } from './firebase-lib.js';
+import { registrarPedido, seguirPedido, cancelarPedido, fb } from './firebase-lib.js';
 window.registrarPedido = registrarPedido;
 // Seguimiento del pedido: al volver de WhatsApp el cliente ve si ya le asignaron taxista.
 (function seguimiento() {
@@ -1177,7 +1179,7 @@ window.registrarPedido = registrarPedido;
       encamino:   ['🚖 Tu taxi va en camino', ''],
       llego:      ['📍 ¡Tu taxi ya llegó!', 'Te espera en tu punto de recogida.'],
       terminado:  ['✅ Viaje terminado', 'Gracias por viajar con Taxi Seguro Perote.'],
-      cancelado:  ['❌ Pedido cancelado', 'Si fue un error, vuelve a pedir o escríbenos por <a href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a>.']
+      cancelado:  [p.canceladoPor === 'cliente' ? '❌ Cancelaste tu pedido' : '❌ Pedido cancelado', 'Si fue un error, vuelve a pedir o escríbenos por <a href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a>.']
     };
     const e = E[p.estado]; if (!e) return;
     caja.className = 'seg ver ' + p.estado;
@@ -1191,6 +1193,16 @@ window.registrarPedido = registrarPedido;
     const tx = lin.length ? lin.join(' · ') + '. Verifica el número y las placas antes de subir. ' : '';
     const t = $('segTexto'); t.textContent = tx;
     if (e[1]) { const s = document.createElement('span'); s.innerHTML = e[1]; t.appendChild(s); }
+    if (['pendiente', 'asignado', 'encamino'].includes(p.estado)) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'segCancelar'; b.textContent = 'Cancelar pedido';
+      b.onclick = async () => {
+        if (!confirm('¿Cancelar tu pedido de taxi?')) return;
+        b.disabled = true; b.textContent = 'Cancelando…';
+        try { await cancelarPedido(guardado.id); }
+        catch (er) { b.disabled = false; b.textContent = 'Cancelar pedido'; alert('No se pudo cancelar. Escríbenos por WhatsApp.'); }
+      };
+      t.appendChild(document.createElement('br')); t.appendChild(b);
+    }
   }
   seguirPedido(guardado.id, pintar, () => {}).then(f => { parar = f; }).catch(() => {});
 })();
