@@ -4,7 +4,7 @@
 // - Librerías con versión fija (Leaflet en unpkg, SDK de Firebase en gstatic): primero el caché.
 // - Nunca se guardan: rutas (OSRM), búsquedas (Photon/Nominatim), Firestore/Auth ni la central.
 // Al publicar cambios importantes, sube VERSION para que se borre el caché anterior.
-const VERSION = 'v8';
+const VERSION = 'v9';
 const CACHE = `taxiperote-${VERSION}`;
 const CACHE_LIBS = `taxiperote-libs-${VERSION}`;
 const SHELL = [
