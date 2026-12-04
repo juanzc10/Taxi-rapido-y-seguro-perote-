@@ -67,7 +67,7 @@ input{background:var(--card);border:1px solid var(--borde);border-radius:10px;pa
 </section>
 
 <section id="vistaPanel" hidden>
-  <header><h1>🚖 Central Taxi Seguro Perote</h1><div><button class="btn" id="btnSonido">🔔 Sonido: sí</button> <button class="btn" id="btnSalir">Salir</button></div></header>
+  <header><h1>🚖 Central Taxi Seguro Perote</h1><div><button class="btn" id="btnSonido">🔔 Sonido: sí</button> <button class="btn" id="btnPantalla">🔆 Pantalla: encendida</button> <button class="btn" id="btnSalir">Salir</button></div></header>
   <div class="res">
     <div><small>Pendientes</small><b id="rPend">0</b></div>
     <div><small>Terminados hoy</small><b id="rTerm">0</b></div>
@@ -133,13 +133,18 @@ let flota = [], fuera = new Set(), tels = {};   // se guarda en este aparato (no
 try { flota = JSON.parse(localStorage.getItem('taxiFlota') || '[]'); fuera = new Set(JSON.parse(localStorage.getItem('taxiFuera') || '[]')); tels = JSON.parse(localStorage.getItem('taxiTels') || '{}') || {}; } catch (e) {}
 const guardarFlota = () => { try { localStorage.setItem('taxiFlota', JSON.stringify(flota)); localStorage.setItem('taxiFuera', JSON.stringify([...fuera])); localStorage.setItem('taxiTels', JSON.stringify(tels)); } catch (e) {} };
 const limpiaTel = t => { const d = String(t || '').replace(/\D/g, ''); return d.length === 10 ? '52' + d : d.length >= 11 && d.length <= 15 ? d : ''; };
+// Taxistas registrados con app (Firebase): su turno, teléfono, taxi y placas se comparten entre todos los celulares de la central.
+const ficha = n => (window.__taxiDatos || {})[norm(n)] || null;
+const telDe = n => { const d = ficha(n); return (d && d.tel) || tels[norm(n)] || ''; };
 function pedirTel(nombre) {
-  const v = prompt('WhatsApp de ' + nombre + ' (10 dígitos). Déjalo vacío para quitarlo:', (tels[norm(nombre)] || '').replace(/^52/, ''));
+  const v = prompt('WhatsApp de ' + nombre + ' (10 dígitos). Déjalo vacío para quitarlo:', telDe(nombre).replace(/^52/, ''));
   if (v === null) return false;
-  if (!v.trim()) { delete tels[norm(nombre)]; guardarFlota(); return true; }
-  const t = limpiaTel(v);
-  if (!t) { alert('Número no válido. Escribe 10 dígitos, por ejemplo 2821234567.'); return false; }
-  tels[norm(nombre)] = t; guardarFlota(); return true;
+  const t = v.trim() ? limpiaTel(v) : '';
+  if (v.trim() && !t) { alert('Número no válido. Escribe 10 dígitos, por ejemplo 2821234567.'); return false; }
+  const d = ficha(nombre);
+  if (d && window.__taxiActualizar) { window.__taxiActualizar(d.id, { tel: t }); delete tels[norm(nombre)]; guardarFlota(); return true; }   // se guarda en Firebase y se ve en todos los aparatos
+  if (t) tels[norm(nombre)] = t; else delete tels[norm(nombre)];
+  guardarFlota(); return true;
 }
 const linkMapa = (la, lo) => `https://www.google.com/maps?q=${Number(la).toFixed(6)},${Number(lo).toFixed(6)}`;
 function textoViaje(p) {
@@ -153,6 +158,14 @@ function textoViaje(p) {
   l.push(p.tarifa ? '💰 Tarifa estimada: $' + p.tarifa + ' MXN' : '💰 Tarifa: por confirmar');
   return l.join('\n');
 }
+window.addEventListener('taxi-datos', () => { try { pintar(); } catch (e) {} });   // las fichas de Firebase cambiaron: repinta la lista de taxistas
+let pantalla = true, bloqueo = null;
+try { pantalla = localStorage.getItem('taxiPantalla') !== '0'; } catch (e) {}
+async function pedirPantalla() {
+  if (!pantalla || bloqueo || document.hidden || !('wakeLock' in navigator)) return;
+  try { bloqueo = await navigator.wakeLock.request('screen'); bloqueo.addEventListener('release', () => { bloqueo = null; }); } catch (e) {}
+}
+function liberarPantalla() { try { if (bloqueo) bloqueo.release(); } catch (e) {} bloqueo = null; }
 let filtro = 'activos', pedidos = [], sonido = true, primera = true, conocidos = new Set(), estPrev = {}, f = null;
 
 if (!firebaseListo()) { $('vistaConfig').hidden = false; }
@@ -171,6 +184,13 @@ async function init() {
     catch (e) { $('errLogin').textContent = 'No se pudo iniciar sesión: ' + (e.code || e.message); }
   };
   $('btnSalir').onclick = () => signOut(f.auth);
+  // Pantalla encendida: con la pantalla apagada Android pausa la página y no suenan los avisos.
+  const ponerPantallaTxt = () => { $('btnPantalla').textContent = !('wakeLock' in navigator) ? '🔆 Pantalla: no disponible' : '🔆 Pantalla: ' + (pantalla ? 'encendida' : 'normal'); };
+  $('btnPantalla').onclick = () => { if (!('wakeLock' in navigator)) { alert('Este navegador no permite mantener la pantalla encendida. Desactiva el bloqueo automático del celular o usa Chrome.'); return; }
+    pantalla = !pantalla; try { localStorage.setItem('taxiPantalla', pantalla ? '1' : '0'); } catch (e) {} ponerPantallaTxt(); if (pantalla) pedirPantalla(); else liberarPantalla(); };
+  ponerPantallaTxt(); pedirPantalla();
+  document.addEventListener('pointerdown', pedirPantalla, { once: true });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pedirPantalla(); });
   $('btnSonido').onclick = () => { sonido = !sonido; $('btnSonido').textContent = '🔔 Sonido: ' + (sonido ? 'sí' : 'no'); if (sonido) pitido(); };
   FILTROS.forEach(([k, t]) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = t; b.dataset.k = k; b.onclick = () => { filtro = k; pintar(); }; $('tabs').appendChild(b); });
   $('formTaxi').onsubmit = e => {
@@ -211,6 +231,7 @@ document.addEventListener('keydown', contextoAudio, { once: true });
 function pitido() {
   try { const a = contextoAudio(); if (!a) return; const o = a.createOscillator(), g = a.createGain();
     o.connect(g); g.connect(a.destination); o.frequency.value = 880; g.gain.value = .2; o.start(); o.stop(a.currentTime + .4); } catch (e) {}
+  try { if (navigator.vibrate) navigator.vibrate([250, 120, 250]); } catch (e) {}
 }
 const hoy = d => d && d.toDate && d.toDate().toDateString() === new Date().toDateString();
 const mapa = (la, lo) => `https://www.google.com/maps?q=${la},${lo}`;
@@ -265,25 +286,30 @@ function pintarFlota() {
   activos.forEach(p => { if (!flota.some(x => norm(x) === norm(p.taxista))) { flota.push(p.taxista.trim()); guardarFlota(); } });
   const cont = $('taxis'); cont.innerHTML = '';
   let libres = 0, ocup = 0;
-  const orden = [...flota].sort((a, b) => a.localeCompare(b, 'es'));
+  const vistos = new Set(), orden = [];
+  [...flota, ...Object.values(window.__taxiDatos || {}).map(x => x.nombre)].forEach(n => { if (n && !vistos.has(norm(n))) { vistos.add(norm(n)); orden.push(n); } });
+  orden.sort((a, b) => a.localeCompare(b, 'es'));
   orden.forEach(n => {
     const mios = activos.filter(p => norm(p.taxista) === norm(n));
-    const estado = fuera.has(norm(n)) && !mios.length ? 'fuera' : mios.length ? 'ocupado' : 'libre';
+    const d = ficha(n);
+    const base = d ? (d.activo === false || d.estado === 'fuera' ? 'fuera' : 'libre') : (fuera.has(norm(n)) ? 'fuera' : 'libre');
+    const estado = mios.length ? 'ocupado' : base;
     if (estado === 'libre') libres++; else if (estado === 'ocupado') ocup++;
     const c = document.createElement('div'); c.className = 'taxi ' + estado;
     const t = document.createElement('span');
-    t.textContent = (estado === 'libre' ? '🟢 ' : estado === 'ocupado' ? '🔴 ' : '⚪ ') + n;
+    t.textContent = (estado === 'libre' ? '🟢 ' : estado === 'ocupado' ? '🔴 ' : '⚪ ') + n + (d && d.unidad ? ' · Taxi ' + d.unidad : '') + (d ? ' 📱' : '');
     const e = document.createElement('span'); e.className = 'est';
     e.textContent = estado === 'libre' ? 'libre' : estado === 'ocupado' ? ('con ' + (mios[0].nombre || 'cliente')) : 'fuera de turno';
     c.append(t, e);
     if (estado !== 'ocupado') {
       const tg = document.createElement('button'); tg.title = estado === 'fuera' ? 'Poner en turno' : 'Sacar de turno'; tg.textContent = estado === 'fuera' ? '▶️' : '⏸️';
-      tg.onclick = () => { if (fuera.has(norm(n))) fuera.delete(norm(n)); else fuera.add(norm(n)); guardarFlota(); pintar(); };
-      const tf = document.createElement('button'); tf.title = tels[norm(n)] ? 'WhatsApp: ' + tels[norm(n)] : 'Agregar WhatsApp'; tf.textContent = tels[norm(n)] ? '📞' : '➕📞';
+      tg.onclick = () => { if (d && window.__taxiActualizar) { window.__taxiActualizar(d.id, { estado: estado === 'fuera' ? 'libre' : 'fuera' }); return; } if (fuera.has(norm(n))) fuera.delete(norm(n)); else fuera.add(norm(n)); guardarFlota(); pintar(); };
+      const tf = document.createElement('button'); tf.title = telDe(n) ? 'WhatsApp: ' + telDe(n) : 'Agregar WhatsApp'; tf.textContent = telDe(n) ? '📞' : '➕📞';
       tf.onclick = () => { if (pedirTel(n)) pintar(); };
       const x = document.createElement('button'); x.title = 'Quitar de la lista'; x.textContent = '✕';
       x.onclick = () => { if (confirm('¿Quitar a ' + n + ' de la lista?')) { flota = flota.filter(y => norm(y) !== norm(n)); fuera.delete(norm(n)); guardarFlota(); pintar(); } };
-      c.append(tg, tf, x);
+      c.append(tg, tf);
+      if (!d) c.append(x);   // los registrados con app se quitan en "App del taxista"
     }
     cont.appendChild(c);
   });
@@ -357,8 +383,8 @@ function pintarLista() {
     if (['pendiente', 'asignado', 'encamino', 'llego'].includes(p.estado) && norm(p.taxista)) {
       const w = document.createElement('button'); w.className = 'btn v'; w.textContent = '📲 Avisar por WhatsApp';
       w.onclick = () => {
-        if (!tels[norm(p.taxista)] && !pedirTel(p.taxista)) return;
-        const t = tels[norm(p.taxista)]; if (!t) return;
+        if (!telDe(p.taxista) && !pedirTel(p.taxista)) return;
+        const t = telDe(p.taxista); if (!t) return;
         window.open('https://wa.me/' + t + '?text=' + encodeURIComponent(textoViaje(p)), '_blank', 'noopener');
         pintar();
       };
@@ -388,13 +414,14 @@ const ICONO = { libre: '🟢 libre', ocupado: '🔴 ocupado', fuera: '⚪ fuera 
 fb().then(f => {
   if (!f) return;
   const { collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot } = f.fs;
+  window.__taxiActualizar = (id, datos) => updateDoc(doc(f.db, 'taxistas', id), datos).catch(er => alert('No se pudo guardar: ' + er.message + ' (¿publicaste las reglas nuevas?)'));
   let baja = null;
   f.au.onAuthStateChanged(f.auth, u => {
     if (baja) { baja(); baja = null; }
     if (u) baja = onSnapshot(collection(f.db, 'taxistas'), snap => pintar(snap.docs), err => { $('regErr').textContent = 'No se pudo leer taxistas: ' + err.message; });
   });
   function pintar(docs) {
-    const mapa = {}; docs.forEach(d => { const x = d.data(); if (x.nombre) mapa[x.nombre.trim().toLowerCase()] = { unidad: x.unidad || '', placas: x.placas || '' }; });
+    const mapa = {}; docs.forEach(d => { const x = d.data(); if (x.nombre) mapa[x.nombre.trim().toLowerCase()] = { id: d.id, nombre: x.nombre, unidad: x.unidad || '', placas: x.placas || '', tel: x.tel || '', activo: x.activo, estado: x.estado || 'fuera' }; });
     window.__taxiDatos = mapa; window.__taxiRegistrados = new Set(docs.map(d => d.id));
     window.dispatchEvent(new Event('taxi-datos'));
     const cont = $('regLista'); cont.innerHTML = ''; $('regErr').textContent = '';
