@@ -176,8 +176,8 @@ button{font:inherit;color:inherit}
 .campo.falta{border-color:#FF453A}
 .campo input{flex:1;min-width:0;border:none;background:transparent;color:var(--txt);font-size:1rem;outline:none;padding:13px 0}
 .campo input::placeholder{color:var(--txt2)}
-.pago{display:flex;gap:8px;margin-top:10px}
-.pago button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--borde);background:var(--campo);color:#C7C7CC;font-size:.92rem;cursor:pointer;line-height:1.2}
+.pago{display:flex;gap:6px;margin-top:10px}
+.pago button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--borde);background:var(--campo);color:#C7C7CC;font-size:.88rem;cursor:pointer;line-height:1.2;padding:0 4px;white-space:nowrap}
 .pago button[aria-pressed="true"]{border-color:var(--verde);color:#fff;background:rgba(52,199,89,.14)}
 .cuenta{margin-top:10px;background:var(--campo);border:1px solid var(--verde);border-radius:14px;padding:12px 14px;line-height:1.45}
 .cuenta small{display:block;color:var(--txt2);font-size:.72rem;margin-top:6px}
@@ -260,7 +260,7 @@ button{font:inherit;color:inherit}
       <div class="campo"><span>🏠</span><input id="referencia" type="text" placeholder="Referencia: casa azul, frente a la tienda…" maxlength="120"></div>
       <div class="pago" role="group" aria-label="Forma de pago">
         <button type="button" id="pagoEfectivo" aria-pressed="true">💵 Efectivo</button>
-        <button type="button" id="pagoTransferencia" aria-pressed="false">🏦 Transferencia</button>
+        <button type="button" id="pagoTransferencia" aria-pressed="false">🏦 Transfer.</button>
         <button type="button" id="pagoTarjeta" aria-pressed="false">💳 Tarjeta</button>
       </div>
       <div class="pago-nota" id="pagoNota" hidden></div>
