@@ -118,6 +118,7 @@ async function init() {
   });
 }
 function detener() {
+  detenerUbicacion(false);   // sin sesión ya no se puede escribir: por lo menos se apaga el GPS (batería)
   if (bajaFicha) { bajaFicha(); bajaFicha = null; }
   if (bajaPedidos) { bajaPedidos(); bajaPedidos = null; }
   ficha = null; nombreEscuchado = null; pedidos = [];
@@ -129,6 +130,7 @@ function escucharFicha() {
     ficha = snap.exists() ? snap.data() : null;
     if (!ficha || ficha.activo !== true || !ficha.nombre) {
       if (bajaPedidos) { bajaPedidos(); bajaPedidos = null; nombreEscuchado = null; }
+      pedidos = [];   // pausado: ya no hay viajes propios, y así la app puede actualizarse sola
       detenerUbicacion(true);
       $('correoSinReg').textContent = correo; vista('vistaSinRegistro'); return;
     }
@@ -153,13 +155,25 @@ function escucharPedidos(nombre) {
     const quitados = !primera ? antesIds.filter(x => !ahora.has(x.id) && !terminadosPorMi.has(x.id)) : [];
     antesIds = pedidos.map(p => ({ id: p.id, nombre: p.nombre, recogida: p.recogida }));
     pedidos.forEach(p => { if (!conocidos.has(p.id)) { conocidos.add(p.id); if (!primera) { nuevo = true; p._nuevo = true; } } });
-    if (quitados.length) {
-      if (sonido) pitido(); try { navigator.vibrate && navigator.vibrate([500, 200, 500]); } catch (e) {}
-      setTimeout(() => alert('❌ Se canceló o se reasignó el viaje' + (quitados[0].nombre ? ' de ' + quitados[0].nombre : '') + (quitados[0].recogida ? ' (' + quitados[0].recogida + ')' : '') + '. Ya no tienes que ir.'), 50);
-    }
+    if (quitados.length) avisarQuitado(quitados[0]);
     primera = false; pintar();
     if (nuevo) { if (sonido) pitido(); try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {} }
   }, err => { const l = $('lista'); l.innerHTML = ''; const d = document.createElement('div'); d.className = 'aviso'; d.textContent = 'No se pudieron leer tus viajes: ' + err.message; l.appendChild(d); });
+}
+// Un viaje salió de la lista: lo pudo cancelar el cliente o la central, la central pudo terminarlo
+// o pasarlo a otro taxista. Se consulta el pedido para no dar un aviso equivocado.
+async function avisarQuitado(q) {
+  const quien = (q.nombre ? ' de ' + q.nombre : '') + (q.recogida ? ' (' + q.recogida + ')' : '');
+  let txt = '❌ Se canceló o se reasignó el viaje' + quien + '. Ya no tienes que ir.';
+  try {
+    const s = await f.fs.getDoc(f.fs.doc(f.db, 'pedidos', q.id));
+    const d = s.exists() ? s.data() : null;
+    if (d && d.estado === 'terminado') txt = '🏁 La central marcó como terminado el viaje' + quien + '.';
+    else if (d && d.estado === 'cancelado') txt = '❌ Se canceló el viaje' + quien + (d.canceladoPor === 'cliente' ? ': lo canceló el cliente' : '') + '. Ya no tienes que ir.';
+    else if (d && ficha && d.taxista !== ficha.nombre) txt = '🔄 La central le pasó a otro taxista el viaje' + quien + '. Ya no tienes que ir.';
+  } catch (e) {}
+  if (sonido) pitido(); try { navigator.vibrate && navigator.vibrate([500, 200, 500]); } catch (e) {}
+  alert(txt);
 }
 /* ---------- Ubicación en vivo (solo en turno): ubicaciones/{correo}, la lee únicamente la central ---------- */
 let watchId = null, ultimaPos = null, ultimoEnvio = 0, wake = null;
@@ -183,8 +197,10 @@ function iniciarUbicacion() {
 async function enviarUbicacion(pos) {
   const p = { lat: +pos.coords.latitude.toFixed(5), lon: +pos.coords.longitude.toFixed(5) };
   const ahora = Date.now();
-  if (ultimaPos && ahora - ultimoEnvio < 10000 && metros(ultimaPos, p) < 25) return;
-  if (ultimaPos && ahora - ultimoEnvio < 4000) return;
+  // Quieto (taxi parado en la base): un aviso por minuto; la central lo marca "sin señal" a los 3 min.
+  // En movimiento: como máximo uno cada 10 s. Así no se gasta la batería ni la cuota gratis de Firebase.
+  if (ultimaPos && ahora - ultimoEnvio < 60000 && metros(ultimaPos, p) < 50) return;
+  if (ultimaPos && ahora - ultimoEnvio < 10000) return;
   ultimaPos = p; ultimoEnvio = ahora;
   const { doc, setDoc, serverTimestamp } = f.fs;
   try {
@@ -229,15 +245,25 @@ async function avanzar(p, estado, boton) {
   boton.disabled = true;
   try {
     if (estado === 'terminado') terminadosPorMi.add(p.id);
-    await updateDoc(doc(f.db, 'pedidos', p.id), { estado, ...extra });
+    try { await updateDoc(doc(f.db, 'pedidos', p.id), { estado, ...extra }); }
+    catch (e) { terminadosPorMi.delete(p.id); throw e; }   // si falló, el viaje sigue siendo suyo y debe avisar si lo cancelan
     // Turno automático: ocupado mientras hay viaje; libre al terminar el último.
     const quedan = pedidos.filter(x => x.id !== p.id || estado !== 'terminado').length;
     const turno = estado === 'terminado' ? (quedan ? 'ocupado' : 'libre') : 'ocupado';
     if (ficha && ficha.estado !== 'fuera' && ficha.estado !== turno) updateDoc(doc(f.db, 'taxistas', correo), { estado: turno }).catch(() => {});
   } catch (e) { boton.disabled = false; alert('No se pudo actualizar el viaje: ' + e.message); }
 }
+// Un solo AudioContext: los navegadores limitan cuántos se pueden crear, y creando uno por aviso
+// el sonido deja de funcionar después de varios viajes. Se activa con el primer toque en la pantalla.
+let audio = null;
+function contextoAudio() {
+  try { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) {}
+  return audio;
+}
+document.addEventListener('pointerdown', contextoAudio, { once: true });
+document.addEventListener('keydown', contextoAudio, { once: true });
 function pitido() {
-  try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain();
+  try { const a = contextoAudio(); if (!a) return; const o = a.createOscillator(), g = a.createGain();
     o.connect(g); g.connect(a.destination); o.frequency.value = 880; g.gain.value = .2; o.start(); o.stop(a.currentTime + .4); } catch (e) {}
 }
 const coord = (la, lo) => typeof la === 'number' && typeof lo === 'number' && isFinite(la) && isFinite(lo);
