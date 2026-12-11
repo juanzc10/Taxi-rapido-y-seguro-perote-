@@ -6,7 +6,8 @@ Web app para pedir taxi por WhatsApp con tarifa estimada. Sin claves ni costo: m
 - `index.html`: app principal (mapa, GPS, tarifa por km/minutos, pedido por WhatsApp).
 - `central.html`: panel de la central en tiempo real (pedidos, estados, taxista, total del día).
 - `taxista.html`: app del taxista (sus viajes en tiempo real, navegación, avanzar estado, turno y ubicación en vivo mientras está en turno).
-- `ya.html` + `ya.webmanifest`: ícono **Taxi YA**, pide el taxi con un toque (abre `index.html?ya=1`, toma el GPS y manda el pedido a WhatsApp tras 4 s con botón Cancelar).
+- `ya.html` + `ya.webmanifest`: ícono **Taxi YA**, pide el taxi con un toque (abre `index.html?ya=1`, toma el GPS y manda el pedido a WhatsApp tras 4 s con botón Cancelar). Abierto en el navegador, `ya.html` explica cómo poner el ícono en el celular (botón en Android, pasos en iPhone). La app muestra el aviso "Pon Taxi YA en tu celular" a quien ya pidió antes.
+- Botón **Pedir taxi aquí**: con solo la recogida ya se puede pedir; el destino es opcional (se le dice al taxista).
 - `privacidad.html`: aviso de privacidad.
 - `actualizar.js`: actualización automática de las tres apps (ver abajo).
 - `firebase-config.js`, `firebase-lib.js`, `firestore.rules`: conexión con Firebase.

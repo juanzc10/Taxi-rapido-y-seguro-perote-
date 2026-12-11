@@ -3,8 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#1C1C1E">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#D7261E">
 <meta name="robots" content="noindex, follow">
 <title>Taxi YA · Taxi Seguro Perote</title>
 <link rel="manifest" href="ya.webmanifest">
@@ -12,12 +11,82 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Taxi YA">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<!-- Sin JavaScript no corre el salto de abajo: este refresco lleva igual a la app. -->
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<!-- Abierto desde el ícono (o sin JavaScript): directo a pedir el taxi. -->
+<script>
+  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
+    try { localStorage.setItem('taxiYaAgregado', '1'); } catch (e) {}
+    location.replace('index.html?ya=1');
+  }
+</script>
 <noscript><meta http-equiv="refresh" content="0;url=index.html?ya=1"></noscript>
-<style>body{margin:0;background:#1C1C1E;color:#fff;font:600 1.1rem -apple-system,Segoe UI,Roboto,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center}</style>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;min-height:100dvh;background:#F4F4F6;color:#16161A;font:400 1rem -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;
+  display:flex;align-items:center;justify-content:center;padding:20px}
+.tarjeta{width:100%;max-width:420px;background:#fff;border-radius:26px;padding:28px 22px 22px;box-shadow:0 8px 30px rgba(20,20,30,.12);text-align:center}
+.logo{width:76px;height:76px;margin:0 auto 14px;border-radius:50%;background:#D7261E;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(215,38,30,.35)}
+.logo svg{width:44px;height:44px}
+h1{font-size:1.6rem;font-weight:800;letter-spacing:-.02em}
+.sub{color:#6B6B75;margin-top:6px;line-height:1.4}
+ol{text-align:left;margin:20px 0 0;padding:0;list-style:none;counter-reset:paso}
+ol li{counter-increment:paso;display:flex;gap:12px;align-items:flex-start;padding:10px 0;line-height:1.4;font-size:.95rem}
+ol li::before{content:counter(paso);flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:#FDECEB;color:#D7261E;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:.85rem}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;margin-top:18px;border:none;border-radius:18px;background:#D7261E;color:#fff;font-family:inherit;font-size:1.08rem;font-weight:750;text-decoration:none;cursor:pointer;box-shadow:0 8px 20px rgba(215,38,30,.35)}
+.btn:active{background:#B41C15}
+.link{display:block;margin-top:14px;padding:8px;color:#16161A;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.nota{margin-top:10px;font-size:.8rem;color:#6B6B75;line-height:1.35}
+[hidden]{display:none!important}
+</style>
 </head>
-<body><div>🚖 Taxi Seguro Perote<br><small style="font-weight:400;color:#8E8E93">Abriendo…</small></div>
-<script>location.replace('index.html?ya=1');</script>
+<body>
+<main class="tarjeta">
+  <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#fff"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></div>
+  <h1>Taxi YA</h1>
+  <p class="sub">Pon este ícono en tu celular. Al tocarlo, tomamos tu ubicación y pedimos tu taxi en 4 segundos, con botón para cancelar.</p>
+
+  <!-- Android: el navegador permite agregar el ícono con un botón. -->
+  <button type="button" class="btn" id="btnAgregar" hidden>Agregar Taxi YA a mi celular</button>
+
+  <!-- iPhone: Safari no tiene botón, se explica cómo. -->
+  <ol id="pasosIphone" hidden>
+    <li>Toca el botón Compartir de Safari (el cuadrito con la flecha hacia arriba).</li>
+    <li>Elige "Agregar a inicio".</li>
+    <li>Toca "Agregar". Ya tienes el ícono Taxi YA.</li>
+  </ol>
+
+  <!-- Otros navegadores: instrucciones generales. -->
+  <ol id="pasosOtros" hidden>
+    <li>Abre el menú del navegador (los tres puntitos).</li>
+    <li>Elige "Agregar a pantalla principal" o "Instalar app".</li>
+    <li>Confirma. Ya tienes el ícono Taxi YA.</li>
+  </ol>
+
+  <p class="nota" id="listo" hidden>Listo, ya tienes Taxi YA en tu celular.</p>
+  <a class="link" href="index.html?ya=1">Pedir mi taxi ahora</a>
+  <p class="nota">Primero haz un pedido normal en la app para que guardemos tu nombre.</p>
+</main>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const esIphone = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  let aviso = null;
+  if (esIphone) $('pasosIphone').hidden = false; else $('pasosOtros').hidden = false;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault(); aviso = e;
+    $('btnAgregar').hidden = false; $('pasosOtros').hidden = true;
+  });
+  $('btnAgregar').addEventListener('click', async () => {
+    if (!aviso) return;
+    aviso.prompt();
+    try { await aviso.userChoice; } catch (e) {}
+    aviso = null; $('btnAgregar').hidden = true; $('pasosOtros').hidden = false;
+  });
+  window.addEventListener('appinstalled', () => {
+    try { localStorage.setItem('taxiYaAgregado', '1'); } catch (e) {}
+    $('btnAgregar').hidden = true; $('pasosOtros').hidden = true; $('pasosIphone').hidden = true; $('listo').hidden = false;
+  });
+})();
+</script>
 </body>
 </html>
