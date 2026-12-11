@@ -927,6 +927,7 @@ function pedirGPS(automatico, precisionAlta = true) {
     clearTimeout(gpsTrabado); clearTimeout(gpsLento);
     btn.disabled = false; btn.classList.remove('buscando');
     estadoGPS = 'falló'; pintarFilas();
+    if (automatico && puntos.origen) return;   // el cliente ya marcó su recogida a mano: el aviso del GPS ya no sirve
     const m = { 1: avisoPermisoGPS(),
                 2: 'No se encontró tu ubicación. Revisa que la ubicación del celular esté encendida, o mueve el mapa hasta donde te recogemos.',
                 3: 'El GPS tardó demasiado. Toca el botón de ubicación otra vez o mueve el mapa hasta donde te recogemos.' };
