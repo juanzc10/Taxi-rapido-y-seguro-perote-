@@ -772,8 +772,8 @@ function confirmarPin() {
   salirPin();
   fijarPunto(tipo, p);
   if (pendiente) ponerNombre(tipo, p, cercaGPS ? ' (GPS)' : '');
-  // Flujo como Uber: confirmada la recogida, sigue el destino.
-  if (tipo === 'origen' && !puntos.destino) setTimeout(() => entrarPin('destino'), 50);
+  // Confirmada la recogida se vuelve al panel: ya se puede pedir ahí mismo ("Pedir taxi aquí")
+  // o elegir destino para ver el precio. Antes saltaba directo a "Fija tu destino".
 }
 
 /* ---------- Búsqueda escrita dentro del modo pin (Photon mientras escribe) ---------- */
