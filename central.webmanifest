@@ -1,0 +1,33 @@
+{
+  "id": "./central.html",
+  "name": "Central · Taxi Seguro Perote",
+  "short_name": "Central",
+  "description": "Recibe y asigna los pedidos de taxi.",
+  "lang": "es-MX",
+  "dir": "ltr",
+  "start_url": "./central.html",
+  "scope": "./",
+  "display": "browser",
+  "background_color": "#1C1C1E",
+  "theme_color": "#D7261E",
+  "icons": [
+    {
+      "src": "central-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "central-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "central-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

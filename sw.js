@@ -11,7 +11,7 @@
 // - Nunca se guardan: rutas (OSRM), búsquedas (Photon/Nominatim), Firestore/Auth,
 //   mosaicos del mapa ni la central.
 // Al publicar cambios importantes, sube VERSION para que se borre el caché anterior.
-const VERSION = 'v20';
+const VERSION = 'v21';
 const CACHE = `taxiperote-${VERSION}`;
 const CACHE_LIBS = 'taxiperote-libs';      // URLs con versión fija: se conserva entre versiones
 const SHELL = [
@@ -25,6 +25,11 @@ const SHELL = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
+  './icon-180.png',
+  './taxista.webmanifest',
+  './taxista-icon.svg',
+  './taxista-icon-180.png',
+  './taxista-icon-192.png',
   './firebase-config.js',
   './firebase-lib.js',
   './actualizar.js'
