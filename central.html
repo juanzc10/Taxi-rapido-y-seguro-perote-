@@ -74,7 +74,7 @@ input:focus,select:focus{outline:none;border-color:var(--marca);background:#fff}
 .pedido.nuevo{animation:pulso 1s 3}
 @keyframes pulso{50%{background:var(--amar-suave)}}
 .fila{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
-.hora{color:var(--txt2);font-size:.85rem}.tarifa{color:var(--verde);font-weight:800;font-size:1.2rem}
+.hora{color:var(--txt2);font-size:.85rem}.tarifa{color:var(--verde);font-weight:800;font-size:1.2rem;white-space:nowrap}.tarifa.sin{color:var(--txt2);font-size:.85rem;font-weight:600}
 .dato{margin-top:6px;line-height:1.35}.dato small{color:var(--txt2);display:block;font-size:.7rem;font-weight:700;letter-spacing:.04em}
 .dato a{color:var(--azul)}
 .acciones{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
@@ -580,6 +580,7 @@ function pintarLista() {
     h.textContent = (p.creado && p.creado.toDate ? p.creado.toDate().toLocaleString('es-MX', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' }) : 'ahora') + ' · ' + (ESTADOS[p.estado] || p.estado) + (p.estado === 'cancelado' && p.canceladoPor === 'cliente' ? ' por el cliente' : '');
     const t = document.createElement('span'); t.className = 'tarifa';
     t.textContent = typeof p.cobrado === 'number' ? '$' + p.cobrado + ' cobrado' : p.tarifa ? '$' + p.tarifa : 'tarifa por confirmar';
+    if (typeof p.cobrado !== 'number' && !p.tarifa) t.classList.add('sin');
     if (p.calificacion) t.textContent += ' · ' + '⭐'.repeat(p.calificacion);
     if (PAGO_TXT[p.pago]) { const pg = document.createElement('span'); pg.className = 'pago-c'; pg.textContent = PAGO_TXT[p.pago]; h.appendChild(pg); }
     if (ORIGEN_TXT[p.origen]) { const og = document.createElement('span'); og.className = 'pago-c'; og.textContent = ORIGEN_TXT[p.origen]; h.appendChild(og); }
@@ -617,7 +618,7 @@ function pintarLista() {
     if (['pendiente', 'asignado', 'encamino', 'llego'].includes(p.estado) && norm(p.taxista)) {
       // Un solo botón "Mensajes" que abre las dos opciones: al taxista (WhatsApp) y al cliente (copiar).
       const llego = p.estado === 'llego';
-      const m = document.createElement('button'); m.className = 'btn ' + (llego ? 'p' : 'v'); m.textContent = llego ? 'Mensajes · ya llegó ▾' : 'Mensajes ▾';
+      const m = document.createElement('button'); m.className = 'btn ' + (llego ? 'p' : 'borde'); m.textContent = llego ? 'Mensajes · ya llegó ▾' : 'Mensajes ▾';
       const menu = document.createElement('div'); menu.className = 'menu-msg'; menu.hidden = !abiertos.has(p.id);
       m.onclick = () => { menu.hidden = !menu.hidden; if (menu.hidden) abiertos.delete(p.id); else abiertos.add(p.id); };
       const w = document.createElement('button'); w.className = 'btn borde'; w.textContent = 'Mandar viaje al taxista (WhatsApp)';
@@ -643,7 +644,7 @@ function pintarLista() {
       ch._elegir = n => { ti.value = n; avisoTaxista(n, av); asignar.click(); };
       ac.insertBefore(ch, ti);
     }
-    if (p.estado === 'asignado') btn('En camino', 'p', 'encamino');
+    if (p.estado === 'asignado') btn('En camino', 'borde', 'encamino');
     if (p.estado === 'asignado' || p.estado === 'encamino') btn('Ya llegó', 'p', 'llego');
     if (['asignado', 'encamino', 'llego'].includes(p.estado)) btn('Terminar', 'v', 'terminado');
     if (['pendiente', 'asignado', 'encamino', 'llego'].includes(p.estado)) btn('Cancelar', 'r', 'cancelado');

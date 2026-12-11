@@ -56,7 +56,7 @@ input:focus{outline:none;border-color:var(--marca);background:#fff}
 .pedido.nuevo{animation:pulso 1s 3}
 @keyframes pulso{50%{background:#FFF4D6}}
 .fila{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
-.hora{color:var(--txt2);font-size:.88rem;font-weight:600}.tarifa{color:var(--verde);font-weight:800;font-size:1.5rem}
+.hora{color:var(--txt2);font-size:.88rem;font-weight:600}.tarifa{color:var(--verde);font-weight:800;font-size:1.5rem;white-space:nowrap}.tarifa.sin{color:var(--txt2);font-size:.9rem;font-weight:600}
 .dato{margin-top:12px;line-height:1.35;font-size:1.12rem}.dato small{color:var(--txt2);display:block;font-size:.72rem;font-weight:700;letter-spacing:.05em}
 .nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .acciones{display:flex;flex-direction:column;gap:8px;margin-top:16px}
@@ -383,7 +383,7 @@ function pintar() {
     const top = document.createElement('div'); top.className = 'fila';
     const h = document.createElement('span'); h.className = 'hora';
     h.textContent = (p.creado && p.creado.toDate ? p.creado.toDate().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : 'ahora') + ' · ' + (ESTADOS[p.estado] || p.estado);
-    const t = document.createElement('span'); t.className = 'tarifa'; t.textContent = p.tarifa ? '$' + p.tarifa : 'por confirmar';
+    const t = document.createElement('span'); t.className = 'tarifa'; t.textContent = p.tarifa ? '$' + p.tarifa : 'tarifa por confirmar'; if (!p.tarifa) t.classList.add('sin');
     top.append(h, t); c.appendChild(top);
     dato(c, 'PASAJERO', p.nombre || 'Sin nombre');
     dato(c, 'RECOGIDA', p.recogida, p.recogidaLat, p.recogidaLon);
