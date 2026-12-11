@@ -98,7 +98,7 @@
 .leaflet-bottom{position:absolute;bottom:0;z-index:1000;pointer-events:none}
 .leaflet-right{right:0}
 
-:root{--wa:#25D366;--wa-dark:#1EBE57;--azul:#0A84FF;--bg:#1C1C1E;--card:#1F1F21;--campo:#2C2C2E;--txt:#fff;--txt2:#9A9AA0;--borde:#38383A;--sug:#2C2C2E;--verde:#34C759;--rojo:#FF453A;
+:root{--marca:#E0352B;--wa:#25D366;--wa-dark:#1EBE57;--azul:#0A84FF;--bg:#1C1C1E;--card:#1F1F21;--campo:#2C2C2E;--txt:#fff;--txt2:#9A9AA0;--borde:#38383A;--sug:#2C2C2E;--verde:#34C759;--rojo:#FF453A;
   --hoja-h:260px;--pin-x:50%;--pin-y:40%;--arriba:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;height:100dvh;overscroll-behavior:none}
@@ -122,7 +122,7 @@ button{font:inherit;color:inherit}
 .gps{right:14px;bottom:calc(var(--hoja-h) + 14px);color:var(--azul)}
 .gps.buscando svg{animation:girar 1.2s linear infinite}
 @keyframes girar{to{transform:rotate(360deg)}}
-.marca{position:fixed;z-index:1100;top:calc(var(--arriba) + 12px);left:14px;background:rgba(28,28,30,.88);border-radius:22px;padding:10px 14px;font-weight:700;font-size:.95rem;box-shadow:0 3px 12px rgba(0,0,0,.5)}
+.marca{position:fixed;z-index:1100;top:calc(var(--arriba) + 12px);left:14px;background:var(--marca);color:#fff;border:2px solid #fff;border-radius:22px;padding:9px 14px;font-weight:800;font-size:.95rem;box-shadow:0 3px 12px rgba(0,0,0,.5)}
 .msg{display:none;position:fixed;z-index:1200;top:calc(var(--arriba) + 70px);left:14px;right:14px;max-width:460px;margin:0 auto;font-size:.88rem;line-height:1.35;border-radius:14px;padding:12px 48px 12px 14px;
   background:#3A1E1C;color:#FFC9C5;box-shadow:0 4px 16px rgba(0,0,0,.5)}
 .seg{display:none;position:fixed;z-index:1150;top:calc(var(--arriba) + 70px);left:14px;right:14px;max-width:460px;margin:0 auto;border-radius:16px;padding:12px 48px 12px 14px;
@@ -158,7 +158,7 @@ button{font:inherit;color:inherit}
 .marca-punto{width:20px;height:20px;border:3px solid #fff;box-shadow:0 0 6px rgba(0,0,0,.6)}
 
 /* ---------- Panel inferior ---------- */
-.hoja{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:var(--card);border-radius:20px 20px 0 0;
+.hoja{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:var(--card);border-radius:20px 20px 0 0;border-top:4px solid var(--marca);
   box-shadow:0 -6px 24px rgba(0,0,0,.55);max-height:calc(100vh - 90px);max-height:calc(100dvh - var(--arriba) - 80px);
   overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 16px}
 @media (min-width:700px){.hoja{left:16px;right:auto;bottom:16px;width:420px;border-radius:20px}}
@@ -185,7 +185,7 @@ button{font:inherit;color:inherit}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:0 0 auto;background:var(--campo);border:1px solid var(--borde);border-radius:20px;padding:0 14px;min-height:44px;font-size:.9rem;cursor:pointer}
 .chip.reciente{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chip.activo{background:rgba(10,132,255,.2);border-color:var(--azul);color:#8EC5FF}
+.chip.activo{background:var(--marca);border-color:#fff;color:#fff}
 .resumen{font-size:.82rem;color:#C7C7CC;padding:8px 2px 0;display:none}
 .extra{display:none;padding-top:6px}
 .hoja.expandida .extra{display:block}
@@ -212,6 +212,7 @@ button{font:inherit;color:inherit}
 .cuenta .btn-sec{margin-top:10px}
 .pago-nota{font-size:.78rem;color:var(--txt2);margin-top:6px;line-height:1.3}
 .btn-sec{width:100%;min-height:46px;margin-top:10px;border-radius:12px;border:1px solid var(--borde);background:none;color:#C7C7CC;font-size:.92rem;cursor:pointer}
+.btn-llamar{display:flex;align-items:center;justify-content:center;text-decoration:none}
 .creditos{font-size:.7rem;color:var(--txt2);text-align:center;margin:10px 0 4px}
 /* El enlace al aviso de privacidad medía 14 px de alto: con este relleno se puede tocar. */
 .creditos a{display:inline-block;padding:7px 6px;text-decoration:underline}
@@ -286,9 +287,10 @@ button{font:inherit;color:inherit}
       <div class="tarifa">
         <div class="tarifa-fila"><span>Tarifa estimada</span><strong id="precio">—</strong></div>
         <div class="detalle" id="detalle">Elige tu destino para ver el precio.</div>
-        <div class="nota">Precio aproximado por kilómetros y minutos. El conductor lo confirma por WhatsApp.</div>
+        <div class="nota">Precio aproximado por kilómetros y minutos. La central te confirma el precio y el tiempo de llegada por WhatsApp.</div>
       </div>
       <div class="campo"><span>🙋</span><input id="nombre" type="text" autocomplete="name" placeholder="Tu nombre (para que te ubique el taxista)" maxlength="60" required aria-required="true"></div>
+      <div class="campo"><span>#️⃣</span><input id="numero" type="text" inputmode="text" autocomplete="off" placeholder="Número de casa y colonia (opcional)" maxlength="60"></div>
       <div class="campo"><span>🏠</span><input id="referencia" type="text" placeholder="Referencia: casa azul, frente a la tienda…" maxlength="120"></div>
       <div class="pago" role="group" aria-label="Forma de pago">
         <button type="button" id="pagoEfectivo" aria-pressed="true">💵 Efectivo</button>
@@ -304,6 +306,7 @@ button{font:inherit;color:inherit}
         <button type="button" class="btn-sec" id="btnCopiarClabe">📋 Copiar CLABE</button>
       </div>
       <button type="button" class="btn-sec" id="btnCompartir">📤 Compartir mi viaje con un familiar</button>
+      <a class="btn-sec btn-llamar" id="btnLlamar" href="tel:+522821037516">📞 ¿Prefieres llamar? 282 103 7516</a>
       <p class="creditos">Mapa gratuito · OpenStreetMap · <a href="privacidad.html" style="color:inherit">Aviso de privacidad</a></p>
     </div>
     <div class="pie"><button type="button" class="btn-principal" id="btnPedir">¿A dónde vas?</button></div>
@@ -344,7 +347,6 @@ const TARIFA = {
   HORA_FIN_NOCHE: 6,      // hasta 06:00
   REDONDEO: 5,            // Redondear al múltiplo de $5 más cercano.
   FACTOR_SIN_RUTA: 1.3,   // Sin servicio de rutas: línea recta × 1.3
-  FACTOR_INSTANTANEO: 1.15, // Precio "≈" que se muestra mientras llega la ruta real.
   VELOCIDAD_KMH: 35       // Para estimar minutos si no hay servicio de rutas.
 };
 // Tarifas fijas opcionales: cambia a true para usarlas en vez del cálculo por km.
@@ -628,7 +630,8 @@ function mostrarMensaje(t, tipo) {
 function coordTxt(p) { return `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`; }
 function pintarFilas() {
   const o = puntos.origen, d = puntos.destino, to = $('txtOrigen'), td = $('txtDestino');
-  to.textContent = o ? o.nombre : estadoGPS === 'buscando' ? 'Buscando tu ubicación…' : '¿Dónde te recogemos? Toca aquí';
+  to.textContent = o ? o.nombre : estadoGPS === 'buscando' ? 'Buscando tu ubicación…'
+                 : estadoGPS === 'lento' ? 'Toca aquí para escribir tu calle' : '¿Dónde te recogemos? Toca aquí';
   to.classList.toggle('vacio', !o);
   td.textContent = d ? d.nombre : '¿A dónde vas?';
   td.classList.toggle('vacio', !d);
@@ -649,6 +652,7 @@ function pintarBoton() {
 }
 function fijarPunto(tipo, p) {
   puntos[tipo] = p;
+  if (tipo === 'origen' && !p.gps && estadoGPS !== 'ok') mostrarMensaje('');
   refrescarMarcas(); pintarFilas();
   recalcular();
 }
@@ -883,7 +887,7 @@ function vigilarGPS() {   // mantiene el punto azul al día (no cambia la recogi
     pintarPuntoAzul({ lat: c.latitude, lon: c.longitude, precision: c.accuracy });
   }, () => {}, { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 });
 }
-let gpsTrabado = null;
+let gpsTrabado = null, gpsLento = null;
 function pedirGPS(automatico, precisionAlta = true) {
   const btn = $('btnGps');
   if (!navigator.geolocation || !window.isSecureContext) {
@@ -895,10 +899,17 @@ function pedirGPS(automatico, precisionAlta = true) {
   // Safari (iPhone) no llama a ninguna función si el cliente ignora la pregunta de permiso: no dejes el botón trabado.
   clearTimeout(gpsTrabado);
   gpsTrabado = setTimeout(() => { btn.disabled = false; btn.classList.remove('buscando'); }, 25000);
-  if (!puntos.origen) { estadoGPS = 'buscando'; pintarFilas(); }
-  if (!automatico) mostrarMensaje('Buscando tu ubicación… si el celular pregunta, toca "Permitir".', 'info');
+  if (!puntos.origen && !(estadoGPS === 'lento' && !precisionAlta)) { estadoGPS = 'buscando'; pintarFilas(); }   // el reintento no borra el aviso de "está tardando"
+  if (!automatico && precisionAlta) mostrarMensaje('Buscando tu ubicación… si el celular pregunta, toca "Permitir".', 'info');
+  // Si el GPS tarda, no dejar al cliente esperando: a los 5 s se le ofrece escribir la calle o mover el mapa.
+  clearTimeout(gpsLento);
+  if (precisionAlta && !new URLSearchParams(location.search).has('ya')) gpsLento = setTimeout(() => {   // Taxi YA ya tiene su propia espera
+    if (puntos.origen || estadoGPS !== 'buscando') return;
+    estadoGPS = 'lento'; pintarFilas();
+    mostrarMensaje('Tu ubicación está tardando. Mientras tanto, toca "Recogida" para escribir tu calle o mover el mapa.', 'info');
+  }, 5000);
   navigator.geolocation.getCurrentPosition(pos => {
-    clearTimeout(gpsTrabado);
+    clearTimeout(gpsTrabado); clearTimeout(gpsLento);
     btn.disabled = false; btn.classList.remove('buscando');
     estadoGPS = 'ok';
     const p = { lat: pos.coords.latitude, lon: pos.coords.longitude };
@@ -913,7 +924,7 @@ function pedirGPS(automatico, precisionAlta = true) {
   }, err => {
     // Si la señal precisa no llega (bajo techo), reintenta con la ubicación aproximada por red.
     if (precisionAlta && err.code !== 1) { pedirGPS(automatico, false); return; }
-    clearTimeout(gpsTrabado);
+    clearTimeout(gpsTrabado); clearTimeout(gpsLento);
     btn.disabled = false; btn.classList.remove('buscando');
     estadoGPS = 'falló'; pintarFilas();
     const m = { 1: avisoPermisoGPS(),
@@ -935,8 +946,8 @@ function mostrarCotizacion(r, calculando) {
   const t = calcularTarifaKm(r.kmViaje, r.kmIda, r.kmRegreso, new Date(), r.minViaje);
   const fija = tarifaFija(), total = fija ? fija.precio : t.total;
   const el = $('precio'); el.textContent = `${calculando ? '≈ ' : ''}$${total} MXN`; el.classList.toggle('calc', !!calculando);
-  const partes = [`${r.kmViaje.toFixed(1)} km`, `~${Math.max(1, Math.round(r.minViaje))} min de viaje`,
-                  `llegada aprox. ${Math.max(3, Math.round(r.minIda) + 2)} min (depende del tráfico y de la unidad)`];
+  // Sin "llegada aprox.": la app no sabe dónde está el taxi libre; la central confirma el tiempo por WhatsApp.
+  const partes = [`${r.kmViaje.toFixed(1)} km`, `~${Math.max(1, Math.round(r.minViaje))} min de viaje`];
   const extra = [];
   if (fija) extra.push(`tarifa fija ${fija.lugar}`);
   else { if (t.kmVacio > 0 && TARIFA.PRECIO_KM_VACIO > 0) extra.push(`incluye ${t.kmVacio.toFixed(1)} km de traslado fuera de la ciudad`);
@@ -948,6 +959,14 @@ function mostrarCotizacion(r, calculando) {
   cotizacion = { total, kmViaje: r.kmViaje, minViaje: r.minViaje, nocturno: t.nocturno && !fija, aproximado: r.aproximado || calculando };
   pintarBoton();
   abrirPanelPrimeraVez();
+}
+// Mientras llega la ruta real no se muestra un precio provisional (antes "≈ $195" y luego "$165").
+function mostrarCalculando() {
+  const el = $('precio'); el.textContent = 'Calculando…'; el.classList.add('calc');
+  $('detalle').textContent = 'Calculando la ruta y el precio…';
+  $('resumen').textContent = 'Calculando el precio…'; $('resumen').style.display = 'block';
+  cotizacion = null;
+  pintarBoton();
 }
 // Primera vez (sin nombre guardado): al salir el precio se abre el panel para que se vean el nombre y la forma de pago.
 let panelAutoAbierto = false;
@@ -969,7 +988,7 @@ async function recalcular() {
   const clave = [o.lat, o.lon, d.lat, d.lon].map(x => x.toFixed(5)).join(',');
   let r = cacheRutas.get(clave);
   if (!r) {
-    mostrarCotizacion(estimacionRecta(o, d, TARIFA.FACTOR_INSTANTANEO), true);   // precio al instante
+    mostrarCalculando();                      // sin precio provisional: así el cliente ve un solo precio, el final
     await esperar(150);                       // si el cliente sigue moviendo cosas, no consultamos de más
     if (n !== folio) return;
     try { r = await calcularRuta(o, d); cacheGuardar(cacheRutas, clave, r); }
@@ -1004,6 +1023,8 @@ function pedir() {
   if (!o) { mostrarMensaje('Primero marca dónde te recogemos.', 'info'); entrarPin('origen'); return; }
   // Mismos límites que los campos (y que firestore.rules); lo guardado en el celular no respeta maxlength.
   const nombre = $('nombre').value.trim().slice(0, 60), ref = $('referencia').value.trim().slice(0, 120);
+  const numero = $('numero').value.trim().slice(0, 60);   // no se guarda: cambia según dónde te recojan
+  const recogidaTxt = String(o.nombre) + (numero ? ` · ${numero}` : '');
   if (!nombre) {
     mostrarMensaje('Escribe tu nombre para pedir el taxi.');
     $('hoja').classList.add('expandida');
@@ -1015,7 +1036,7 @@ function pedir() {
   if (d) guardarReciente(d);
   const lineas = ['Hola Central Taxi Seguro Perote, necesito un taxi por favor:', '🛡️ Servicio de taxi seguro (unidades monitoreadas)'];
   if (nombre) lineas.push(`🙋 Nombre: ${nombre}`);
-  lineas.push(`📍 Recogida: ${o.nombre}`);
+  lineas.push(`📍 Recogida: ${recogidaTxt}`);
   lineas.push(`   Mapa: ${linkMapa(o)}`);
   if (ref) lineas.push(`🏠 Referencia: ${ref}`);
   lineas.push(`🏁 Destino: ${d ? d.nombre : 'Lo indico al subir'}`);
@@ -1027,7 +1048,7 @@ function pedir() {
   lineas.push(PAGOS[formaPago].linea);
   const url = `https://wa.me/${NUMERO_WHATSAPP}?text=${encodeURIComponent(lineas.join('\n'))}`;
   // Registra el pedido en la central (si Firebase está configurado); nunca retrasa más de 2 s.
-  const datos = { recogida: String(o.nombre).slice(0, 250), recogidaLat: o.lat, recogidaLon: o.lon, destino: d ? String(d.nombre).slice(0, 250) : 'Lo indica al subir' };
+  const datos = { recogida: recogidaTxt.slice(0, 250), recogidaLat: o.lat, recogidaLon: o.lon, destino: d ? String(d.nombre).slice(0, 250) : 'Lo indica al subir' };
   if (nombre) datos.nombre = nombre; if (ref) datos.referencia = ref;
   if (d) { datos.destinoLat = d.lat; datos.destinoLon = d.lon; }
   if (cotizacion && d) datos.tarifa = cotizacion.total;
