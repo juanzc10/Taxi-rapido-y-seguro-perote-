@@ -196,7 +196,7 @@ button{font:inherit;color:inherit}
 .chip.reciente{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip.activo{background:var(--marca);border-color:var(--marca);color:#fff}
 .resumen{font-size:.9rem;color:var(--txt2);padding:10px 2px 0;display:none}
-.resumen b{font-size:1.25rem;font-weight:800;color:var(--txt);margin-right:4px;letter-spacing:-.01em}
+.resumen b{font-size:1.25rem;font-weight:800;color:var(--txt);letter-spacing:-.01em}
 /* Nombre: a la vista antes de pedir si no está guardado (antes salía un aviso tipo error). */
 #campoNombre{display:none}
 .hoja.pide-nombre #campoNombre,.hoja.expandida #campoNombre{display:flex}
@@ -503,7 +503,7 @@ async function buscarPhoton(texto) {
     const n = nombrePhoton(f.properties || {});
     const r = { nombre: n.principal, lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] };
     r.km = distanciaRectaKm(CENTRO, r);
-    r.detalle = [n.detalle, `a ${r.km < 1 ? 'menos de 1' : Math.round(r.km)} km del centro de Perote`].filter(Boolean).join(' · ');
+    r.detalle = [n.detalle, `a ${r.km < 1 ? 'menos de 1' : Math.round(r.km)} km del centro`].filter(Boolean).join(' · ');
     return r;
   }).filter(r => { const k = r.nombre + '|' + r.detalle; if (vistos.has(k)) return false; vistos.add(k); return true; })
     .sort((x, y) => x.km - y.km).slice(0, 6);   // lo más cercano a Perote primero
@@ -999,7 +999,7 @@ function mostrarCotizacion(r, calculando) {
   $('detalle').textContent = partes.join(' · ') + (extra.length ? ' — ' + extra.join(' · ') : '');
   const rs = $('resumen'); rs.textContent = '';
   const pr = document.createElement('b'); pr.textContent = `${calculando ? '≈ ' : ''}$${total}`; rs.appendChild(pr);
-  rs.appendChild(document.createTextNode('MXN · ' + partes.join(' · ') + (t.nocturno && !fija ? ' · tarifa nocturna' : '')));
+  rs.appendChild(document.createTextNode(' MXN · ' + partes.join(' · ') + (t.nocturno && !fija ? ' · tarifa nocturna' : '')));
   $('resumen').style.display = 'block';
   cotizacion = { total, kmViaje: r.kmViaje, minViaje: r.minViaje, nocturno: t.nocturno && !fija, aproximado: r.aproximado || calculando };
   pintarBoton();
