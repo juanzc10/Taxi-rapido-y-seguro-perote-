@@ -1323,10 +1323,11 @@ window.registrarPedido = registrarPedido;
   // Deja de seguir el pedido (sin olvidarlo): libera el escucha de Firebase.
   const soltar = () => { token++; idActual = null; if (parar) { try { parar(); } catch (e) {} parar = null; } };
   const ACTIVOS = ['pendiente', 'asignado', 'encamino', 'llego'];
-  let miniPara = null, confirmar = null, ultimo = null;
+  let miniPara = null, confirmar = null, ultimo = null, dibujado = '';
   const cuerpo = $('segTexto');
   // Muestra la tarjeta: abajo en lugar del panel, o pequeña arriba si el cliente pidió otro taxi.
   function vista(ver, mini) {
+    if (!ver) dibujado = '';
     caja.classList.toggle('ver', ver);
     caja.classList.toggle('mini', ver && mini);
     document.body.classList.toggle('con-pedido', ver && !mini);
@@ -1370,6 +1371,10 @@ window.registrarPedido = registrarPedido;
       cancelado:  [p.canceladoPor === 'cliente' ? 'Cancelaste tu pedido' : 'Pedido cancelado', 'Si fue un error, puedes pedir otro taxi.']
     };
     const e = T[p.estado]; if (!e) return;
+    // Si nada cambió no se vuelve a dibujar (así no se pierde un toque mientras el cliente usa los botones).
+    const firma = id + '|' + JSON.stringify(p) + '|' + confirmar + '|' + miniPara;
+    if (firma === dibujado && caja.classList.contains('ver')) return;
+    dibujado = firma;
     ultimo = { p, id };
     const activo = ACTIVOS.includes(p.estado);
     window.pedidoEnCurso = activo;
