@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#1C1C1E">
+<meta name="theme-color" content="#D7261E">
 <meta name="color-scheme" content="dark">
 <title>Taxi en Perote, Veracruz | Taxi Seguro Perote</title>
 <meta name="description" content="Taxi en Perote, Veracruz: pide tu taxi seguro por WhatsApp con tarifa estimada al momento. Unidades monitoreadas por la central, en Perote y alrededores.">
@@ -98,149 +98,162 @@
 .leaflet-bottom{position:absolute;bottom:0;z-index:1000;pointer-events:none}
 .leaflet-right{right:0}
 
-:root{--marca:#E0352B;--wa:#25D366;--wa-dark:#1EBE57;--azul:#0A84FF;--bg:#1C1C1E;--card:#1F1F21;--campo:#2C2C2E;--txt:#fff;--txt2:#9A9AA0;--borde:#38383A;--sug:#2C2C2E;--verde:#34C759;--rojo:#FF453A;
-  --hoja-h:260px;--pin-x:50%;--pin-y:40%;--arriba:env(safe-area-inset-top,0px)}
-*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+/* ---------- Diseño claro, rojo y blanco (colores de la marca) ---------- */
+:root{--marca:#D7261E;--marca-osc:#B41C15;--marca-suave:#FDECEB;--wa:#25D366;--wa-dark:#1EBE57;--azul:#1A73E8;--bg:#F4F4F6;--card:#FFFFFF;--campo:#F2F2F5;--txt:#16161A;--txt2:#6B6B75;--borde:#E4E4EA;--sug:#FFFFFF;--verde:#1E8E47;--rojo:#D7261E;
+  --sombra:0 6px 24px rgba(20,20,30,.14);--hoja-h:260px;--pin-x:50%;--pin-y:40%;--arriba:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;height:100dvh;overscroll-behavior:none}
-body{background:var(--bg);color:var(--txt);overflow:hidden;position:fixed;inset:0}
+body{background:var(--bg);color:var(--txt);overflow:hidden;position:fixed;inset:0;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit}
 [hidden]{display:none!important}
 /* Mapa a pantalla completa detrás del panel (como Uber). */
-.mapa{position:fixed;top:0;left:0;right:0;bottom:0;height:100vh;height:100dvh;z-index:1;background:#1C1C1E}
-.leaflet-container{background:#1C1C1E}
-/* Mapa oscuro: se invierten los colores de los mosaicos de OpenStreetMap en el navegador. */
+.mapa{position:fixed;top:0;left:0;right:0;bottom:0;height:100vh;height:100dvh;z-index:1;background:#E9EBEE}
+.leaflet-container{background:#E9EBEE}
+/* Mapa oscuro (opcional, SERVICIOS.MAPA_OSCURO): se invierten los colores de los mosaicos. */
 .oscuro .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.6)}
-.leaflet-control-attribution{font-size:10px;background:rgba(28,28,30,.8)!important;color:#C7C7CC!important;margin-top:calc(var(--arriba) + 4px)!important}
-.leaflet-control-attribution a{color:#8EC5FF!important}
+/* Mapa claro un poco más suave, para que resalten el pin y la ruta roja. */
+.mapa:not(.oscuro) .leaflet-tile-pane{filter:saturate(.75) contrast(.96)}
+.leaflet-control-attribution{font-size:10px;background:rgba(255,255,255,.85)!important;color:#555!important;border-radius:0 0 0 8px;margin-top:calc(var(--arriba) + 4px)!important}
+.leaflet-control-attribution a{color:var(--azul)!important}
 
 /* ---------- Botones flotantes ---------- */
-.btn-redondo{position:fixed;z-index:1100;width:48px;height:48px;border-radius:50%;border:none;background:#2C2C2E;color:#fff;
-  display:flex;align-items:center;justify-content:center;box-shadow:0 3px 12px rgba(0,0,0,.55);cursor:pointer}
-.btn-redondo:active{background:#3A3A3C}
+.btn-redondo{position:fixed;z-index:1100;width:48px;height:48px;border-radius:50%;border:none;background:#fff;color:var(--txt);
+  display:flex;align-items:center;justify-content:center;box-shadow:var(--sombra);cursor:pointer}
+.btn-redondo:active{background:#ECECF0}
 .btn-redondo svg{width:24px;height:24px}
 .atras{top:calc(var(--arriba) + 12px);left:14px}
 .gps{right:14px;bottom:calc(var(--hoja-h) + 14px);color:var(--azul)}
 .gps.buscando svg{animation:girar 1.2s linear infinite}
 @keyframes girar{to{transform:rotate(360deg)}}
-.marca{position:fixed;z-index:1100;top:calc(var(--arriba) + 12px);left:14px;background:var(--marca);color:#fff;border:2px solid #fff;border-radius:22px;padding:9px 14px;font-weight:800;font-size:.95rem;box-shadow:0 3px 12px rgba(0,0,0,.5)}
-.msg{display:none;position:fixed;z-index:1200;top:calc(var(--arriba) + 70px);left:14px;right:14px;max-width:460px;margin:0 auto;font-size:.88rem;line-height:1.35;border-radius:14px;padding:12px 48px 12px 14px;
-  background:#3A1E1C;color:#FFC9C5;box-shadow:0 4px 16px rgba(0,0,0,.5)}
-.seg{display:none;position:fixed;z-index:1150;top:calc(var(--arriba) + 70px);left:14px;right:14px;max-width:460px;margin:0 auto;border-radius:16px;padding:12px 48px 12px 14px;
-  background:#1C2B3A;color:#E5F1FF;box-shadow:0 4px 16px rgba(0,0,0,.5);font-size:.9rem;line-height:1.35}
+.marca{position:fixed;z-index:1100;top:calc(var(--arriba) + 12px);left:14px;display:flex;align-items:center;gap:9px;background:#fff;color:var(--txt);border-radius:26px;padding:5px 14px 5px 5px;font-weight:800;font-size:.95rem;letter-spacing:-.01em;box-shadow:var(--sombra)}
+.marca .logo{width:34px;height:34px;border-radius:50%;background:var(--marca);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.marca .logo svg{width:22px;height:22px}
+.marca small{display:block;font-size:.68rem;font-weight:600;color:var(--txt2);letter-spacing:0;margin-top:1px}
+.msg{display:none;position:fixed;z-index:1200;top:calc(var(--arriba) + 70px);left:14px;right:14px;max-width:460px;margin:0 auto;font-size:.88rem;line-height:1.4;border-radius:16px;padding:12px 48px 12px 14px;
+  background:#fff;color:#8A1C16;border-left:4px solid var(--marca);box-shadow:var(--sombra)}
+.seg{display:none;position:fixed;z-index:1150;top:calc(var(--arriba) + 70px);left:14px;right:14px;max-width:460px;margin:0 auto;border-radius:18px;padding:12px 48px 12px 14px;
+  background:#fff;color:var(--txt);border-left:4px solid var(--azul);box-shadow:var(--sombra);font-size:.9rem;line-height:1.4}
 .seg.ver{display:block}.modo-pin .seg{display:none}
 .seg b{display:block;font-size:1rem;margin-bottom:2px}
-.seg a{color:#7CC4FF;text-decoration:underline}
-.seg.asignado,.seg.encamino,.seg.llego{background:#10331F}.seg.terminado{background:#1F3A24}.seg.cancelado{background:#3A1E1C}
-.seg .segCancelar{position:static;width:auto;height:auto;margin-top:8px;padding:7px 12px;border-radius:10px;background:rgba(255,255,255,.12);font-size:.85rem;font-weight:600}
-.seg .estrellas{display:flex;gap:4px;margin-top:8px}.seg .estrellas button{position:static;width:44px;height:44px;font-size:1.5rem;border-radius:10px;background:rgba(255,255,255,.1)}
-.seg button{position:absolute;top:2px;right:2px;width:44px;height:44px;border:none;background:none;font-size:1rem;color:inherit;cursor:pointer}
-.msg.info{background:#16304F;color:#CFE6FF}
-.msg button{position:absolute;top:2px;right:2px;width:44px;height:44px;border:none;background:none;font-size:1rem;color:inherit;cursor:pointer}
+.seg a{color:var(--azul);text-decoration:underline}
+.seg.asignado,.seg.encamino,.seg.llego,.seg.terminado{border-left-color:var(--verde)}.seg.cancelado{border-left-color:var(--marca)}
+.seg .segCancelar{position:static;width:auto;height:auto;margin-top:8px;padding:8px 14px;border-radius:12px;background:var(--campo);font-size:.85rem;font-weight:600}
+.seg .estrellas{display:flex;gap:4px;margin-top:8px}.seg .estrellas button{position:static;width:44px;height:44px;font-size:1.5rem;border-radius:12px;background:var(--campo)}
+.seg button{position:absolute;top:2px;right:2px;width:44px;height:44px;border:none;background:none;font-size:1rem;color:var(--txt2);cursor:pointer}
+.msg.info{color:#0B3C7A;border-left-color:var(--azul)}
+.msg button{position:absolute;top:2px;right:2px;width:44px;height:44px;border:none;background:none;font-size:1rem;color:var(--txt2);cursor:pointer}
 
 /* ---------- Pin fijo al centro (no es un marcador de Leaflet) ---------- */
 .pin-centro{position:fixed;z-index:900;left:var(--pin-x);top:var(--pin-y);width:40px;height:56px;transform:translate(-50%,-100%);pointer-events:none;display:none}
 .modo-pin .pin-centro{display:block}
 .pin-cuerpo{position:absolute;left:0;right:0;top:0;bottom:0;transition:transform .18s ease}
-.pin-cabeza{position:absolute;left:2px;top:0;width:36px;height:36px;border-radius:50%;background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}
-.pin-cabeza i{width:12px;height:12px;background:#111;display:block}
+.pin-cabeza{position:absolute;left:2px;top:0;width:36px;height:36px;border-radius:50%;background:var(--marca);border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}
+.pin-cabeza i{width:10px;height:10px;background:#fff;display:block;border-radius:2px}
+.pin-centro.origen .pin-cabeza{background:var(--verde)}
 .pin-centro.origen .pin-cabeza i{border-radius:50%}
-.pin-palo{position:absolute;left:18px;top:34px;width:4px;height:22px;background:#fff;border-radius:0 0 2px 2px}
-.pin-sombra{position:absolute;left:15px;bottom:-3px;width:10px;height:5px;border-radius:50%;background:rgba(0,0,0,.55);transition:transform .18s ease,opacity .18s}
+.pin-palo{position:absolute;left:18px;top:34px;width:4px;height:22px;background:var(--txt);border-radius:0 0 2px 2px}
+.pin-sombra{position:absolute;left:15px;bottom:-3px;width:10px;height:5px;border-radius:50%;background:rgba(0,0,0,.35);transition:transform .18s ease,opacity .18s}
 .pin-centro.levantado .pin-cuerpo{transform:translateY(-12px)}
 .pin-centro.levantado .pin-sombra{transform:scale(1.6);opacity:.35}
 
 /* ---------- Punto azul del GPS con cono de dirección ---------- */
 .gps-dot{position:relative;width:60px;height:60px}
-.gps-centro{position:absolute;left:21px;top:21px;width:18px;height:18px;border-radius:50%;background:#1A73E8;border:3px solid #fff;box-shadow:0 0 6px rgba(0,0,0,.5)}
+.gps-centro{position:absolute;left:21px;top:21px;width:18px;height:18px;border-radius:50%;background:#1A73E8;border:3px solid #fff;box-shadow:0 0 6px rgba(0,0,0,.35)}
 .gps-cono{position:absolute;left:0;top:0;width:60px;height:60px;display:none;
   background:conic-gradient(from -30deg,rgba(26,115,232,.55),rgba(26,115,232,0) 60deg,transparent 60deg);border-radius:50%;
   -webkit-mask:radial-gradient(circle,#000 30px,transparent 30px);mask:radial-gradient(circle,#000 30px,transparent 30px)}
-.marca-punto{width:20px;height:20px;border:3px solid #fff;box-shadow:0 0 6px rgba(0,0,0,.6)}
+.marca-punto{width:20px;height:20px;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 
 /* ---------- Panel inferior ---------- */
-.hoja{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:var(--card);border-radius:20px 20px 0 0;border-top:4px solid var(--marca);
-  box-shadow:0 -6px 24px rgba(0,0,0,.55);max-height:calc(100vh - 90px);max-height:calc(100dvh - var(--arriba) - 80px);
+.hoja{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:var(--card);border-radius:26px 26px 0 0;
+  box-shadow:0 -8px 30px rgba(20,20,30,.16);max-height:calc(100vh - 90px);max-height:calc(100dvh - var(--arriba) - 80px);
   overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 16px}
-@media (min-width:700px){.hoja{left:16px;right:auto;bottom:16px;width:420px;border-radius:20px}}
-/* Asa del panel: 30 px de alto para que se pueda agarrar con el dedo (antes 22). */
+@media (min-width:700px){.hoja{left:16px;right:auto;bottom:16px;width:420px;border-radius:26px}}
+/* Asa del panel: 30 px de alto para que se pueda agarrar con el dedo. */
 .asa{display:flex;justify-content:center;align-items:center;min-height:30px;cursor:pointer;touch-action:none;position:sticky;top:0;background:var(--card);z-index:3;margin:0 -16px;padding:0 16px}
-.asa span{width:40px;height:5px;border-radius:3px;background:#8E8E93}
+.asa span{width:40px;height:5px;border-radius:3px;background:#D1D1D6}
 .pie{position:sticky;bottom:0;background:var(--card);padding:10px 0 calc(12px + env(safe-area-inset-bottom,0px));z-index:3}
 
 /* Vista principal */
-.ruta{background:var(--campo);border-radius:14px;overflow:hidden}
-.fila{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 12px;border:none;background:none;text-align:left;cursor:pointer}
+.ruta{background:var(--campo);border-radius:18px;overflow:hidden;position:relative}
+.fila{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:6px 14px;border:none;background:none;text-align:left;cursor:pointer}
 .fila+.fila{border-top:1px solid var(--borde)}
-.fila:active{background:rgba(255,255,255,.06)}
+.fila:active{background:rgba(0,0,0,.04)}
 .fila-txt{flex:1;min-width:0;display:flex;flex-direction:column}
-.fila-txt small{font-size:.7rem;color:var(--txt2);font-weight:600;letter-spacing:.02em}
-.fila-txt b{font-size:1rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fila-txt small{font-size:.68rem;color:var(--txt2);font-weight:700;letter-spacing:.06em}
+.fila-txt b{font-size:1rem;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fila-txt b.vacio{color:var(--txt2);font-weight:500}
-.ico-o{width:12px;height:12px;border-radius:50%;background:var(--verde);flex:0 0 auto;box-shadow:0 0 0 3px rgba(52,199,89,.25)}
-.ico-d{width:12px;height:12px;background:#fff;flex:0 0 auto}
+.ico-o{width:12px;height:12px;border-radius:50%;background:var(--verde);flex:0 0 auto;box-shadow:0 0 0 4px rgba(30,142,71,.18)}
+.ico-d{width:12px;height:12px;background:var(--marca);border-radius:3px;flex:0 0 auto;box-shadow:0 0 0 4px rgba(215,38,30,.15)}
 .fila .lupa{color:var(--txt2);display:flex}
 .fila .lupa svg{width:20px;height:20px}
-.seguro{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 12px;border-radius:12px;background:rgba(52,199,89,.12);color:#9BE7AE;font-size:.82rem;line-height:1.25}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 0;scrollbar-width:none}
+.seguro{display:flex;align-items:center;gap:8px;margin-top:10px;padding:9px 12px;border-radius:14px;background:#EAF6EE;color:#155C30;font-size:.82rem;line-height:1.25}
+.seguro svg{width:18px;height:18px;flex:0 0 auto}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 2px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:0 0 auto;background:var(--campo);border:1px solid var(--borde);border-radius:20px;padding:0 14px;min-height:44px;font-size:.9rem;cursor:pointer}
+.chip{flex:0 0 auto;background:#fff;border:1px solid var(--borde);border-radius:22px;padding:0 15px;min-height:44px;font-size:.9rem;font-weight:500;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.chip:active{background:var(--campo)}
 .chip.reciente{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chip.activo{background:var(--marca);border-color:#fff;color:#fff}
-.resumen{font-size:.82rem;color:#C7C7CC;padding:8px 2px 0;display:none}
+.chip.activo{background:var(--marca);border-color:var(--marca);color:#fff}
+.resumen{font-size:.82rem;color:var(--txt2);padding:8px 2px 0;display:none}
 .extra{display:none;padding-top:6px}
 .hoja.expandida .extra{display:block}
 .hoja.expandida .chips{display:flex!important}
 .hoja.expandida .resumen{display:none!important}
-.tarifa{background:var(--campo);border-radius:14px;padding:12px 16px;margin-top:8px}
+.tarifa{background:linear-gradient(135deg,#FFF5F4,#FFFFFF);border:1px solid #F6D5D2;border-radius:18px;padding:14px 16px;margin-top:8px}
 .tarifa-fila{display:flex;justify-content:space-between;align-items:baseline}
-.tarifa-fila span{color:var(--txt2);font-weight:600;font-size:.95rem}
-.tarifa-fila strong{font-size:1.6rem;color:var(--verde)}
-.tarifa-fila strong.calc{color:#9BE7AE;opacity:.8}
-.detalle{font-size:.85rem;color:#C7C7CC;margin-top:4px}
-.nota{font-size:.72rem;color:var(--txt2);margin-top:4px}
-.campo{display:flex;align-items:center;gap:10px;background:var(--campo);border:1px solid transparent;border-radius:12px;padding:0 12px;min-height:50px;margin-top:8px}
-.campo:focus-within{border-color:var(--azul)}
-.campo.falta{border-color:#FF453A}
+.tarifa-fila span{color:var(--txt2);font-weight:600;font-size:.92rem}
+.tarifa-fila strong{font-size:1.75rem;font-weight:800;letter-spacing:-.02em;color:var(--txt)}
+.tarifa-fila strong.calc{color:var(--txt2)}
+.detalle{font-size:.85rem;color:#3F3F46;margin-top:4px}
+.nota{font-size:.72rem;color:var(--txt2);margin-top:6px;line-height:1.35}
+.campo{display:flex;align-items:center;gap:10px;background:var(--campo);border:1.5px solid transparent;border-radius:14px;padding:0 14px;min-height:52px;margin-top:8px;color:var(--txt2)}
+.campo svg{width:20px;height:20px;flex:0 0 auto}
+.campo:focus-within{border-color:var(--marca);background:#fff}
+.campo.falta{border-color:var(--marca);background:var(--marca-suave)}
 .campo input{flex:1;min-width:0;border:none;background:transparent;color:var(--txt);font-size:1rem;outline:none;padding:13px 0}
-.campo input::placeholder{color:var(--txt2)}
-.pago{display:flex;gap:6px;margin-top:10px}
-.pago button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--borde);background:var(--campo);color:#C7C7CC;font-size:.88rem;cursor:pointer;line-height:1.2;padding:0 4px;white-space:nowrap}
-.pago button[aria-pressed="true"]{border-color:var(--verde);color:#fff;background:rgba(52,199,89,.14)}
-.cuenta{margin-top:10px;background:var(--campo);border:1px solid var(--verde);border-radius:14px;padding:12px 14px;line-height:1.45}
-.cuenta small{display:block;color:var(--txt2);font-size:.72rem;margin-top:6px}
+.campo input::placeholder{color:#8E8E96}
+.pago{display:flex;gap:6px;margin-top:10px;background:var(--campo);border-radius:14px;padding:4px}
+.pago button{flex:1;min-height:44px;border-radius:11px;border:none;background:none;color:var(--txt2);font-size:.88rem;font-weight:600;cursor:pointer;line-height:1.2;padding:0 4px;white-space:nowrap}
+.pago button[aria-pressed="true"]{color:var(--txt);background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.cuenta{margin-top:10px;background:#fff;border:1.5px solid var(--borde);border-radius:16px;padding:12px 14px;line-height:1.45}
+.cuenta small{display:block;color:var(--txt2);font-size:.72rem;font-weight:600;letter-spacing:.04em;margin-top:6px}
 .cuenta .clabe{font-family:ui-monospace,Menlo,monospace;font-size:1.15rem;font-weight:700;letter-spacing:.04em;user-select:all;-webkit-user-select:all;word-break:break-all}
 .cuenta .btn-sec{margin-top:10px}
 .pago-nota{font-size:.78rem;color:var(--txt2);margin-top:6px;line-height:1.3}
-.btn-sec{width:100%;min-height:46px;margin-top:10px;border-radius:12px;border:1px solid var(--borde);background:none;color:#C7C7CC;font-size:.92rem;cursor:pointer}
-.btn-llamar{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.btn-sec{width:100%;min-height:48px;margin-top:10px;border-radius:14px;border:1.5px solid var(--borde);background:#fff;color:var(--txt);font-size:.92rem;font-weight:600;cursor:pointer}
+.btn-sec:active{background:var(--campo)}
+.btn-llamar{display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--marca);border-color:#F3C3BF}
 .creditos{font-size:.7rem;color:var(--txt2);text-align:center;margin:10px 0 4px}
 /* El enlace al aviso de privacidad medía 14 px de alto: con este relleno se puede tocar. */
 .creditos a{display:inline-block;padding:7px 6px;text-decoration:underline}
-.btn-principal{width:100%;min-height:56px;border:none;border-radius:14px;font-size:1.1rem;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;
-  background:#E5E5EA;color:#111}
-.btn-principal:active{background:#C7C7CC}
-/* Texto verde oscuro sobre el verde de WhatsApp: con blanco el contraste era 2:1 y a plena luz
-   del sol no se leía. Así queda en 8:1 y el botón conserva el verde de WhatsApp. */
-.btn-principal.wa{background:var(--wa);color:#06281A;box-shadow:0 4px 15px rgba(37,211,102,.35)}
-.btn-principal.wa:active{background:var(--wa-dark)}
+.btn-principal{width:100%;min-height:56px;border:none;border-radius:18px;font-size:1.08rem;font-weight:750;letter-spacing:-.01em;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;
+  background:var(--txt);color:#fff;transition:transform .1s ease,background .15s}
+.btn-principal:active{transform:scale(.98);background:#2E2E35}
+/* Pedir taxi: rojo de la marca con el logo de WhatsApp (blanco sobre rojo: contraste 5:1). */
+.btn-principal.wa{background:var(--marca);color:#fff;box-shadow:0 8px 20px rgba(215,38,30,.35)}
+.btn-principal.wa:active{background:var(--marca-osc)}
+.btn-principal.wa::before{content:"";width:22px;height:22px;flex:0 0 auto;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z'/%3E%3C/svg%3E") center/contain no-repeat}
 
 /* Vista "Fija tu destino" */
-.vista-pin h2{font-size:1.45rem;font-weight:800;margin:4px 0 2px}
+.vista-pin h2{font-size:1.45rem;font-weight:800;letter-spacing:-.02em;margin:4px 0 2px}
 .vista-pin .sub{font-size:.92rem;color:var(--txt2);margin-bottom:12px}
 .vista-pin.escribiendo h2,.vista-pin.escribiendo .sub{display:none}
-.campo-pin{display:flex;align-items:center;gap:12px;background:var(--campo);border-radius:12px;padding:0 4px 0 14px;min-height:54px;border:1px solid transparent}
-.campo-pin:focus-within{border-color:var(--azul)}
-.campo-pin .cuadro{width:12px;height:12px;background:#fff;flex:0 0 auto}
+.campo-pin{display:flex;align-items:center;gap:12px;background:var(--campo);border-radius:14px;padding:0 4px 0 14px;min-height:54px;border:1.5px solid transparent}
+.campo-pin:focus-within{border-color:var(--marca);background:#fff}
+.campo-pin .cuadro{width:12px;height:12px;background:var(--marca);border-radius:3px;flex:0 0 auto}
 .vista-pin.origen .campo-pin .cuadro{border-radius:50%;background:var(--verde)}
 .campo-pin input{flex:1;min-width:0;border:none;background:transparent;color:var(--txt);font-size:1.02rem;font-weight:500;outline:none;padding:15px 0;text-overflow:ellipsis}
-.campo-pin input::placeholder{color:var(--txt2);font-weight:400}
-.campo-pin button{width:46px;height:46px;border:none;background:none;color:#C7C7CC;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.campo-pin input::placeholder{color:#8E8E96;font-weight:400}
+.campo-pin button{width:46px;height:46px;border:none;background:none;color:var(--txt2);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .campo-pin button svg{width:22px;height:22px}
-.sugerencias{background:var(--sug);border-radius:12px;margin-top:6px;max-height:42vh;max-height:42dvh;overflow-y:auto;display:none}
+.sugerencias{background:var(--sug);border:1px solid var(--borde);border-radius:14px;margin-top:6px;max-height:42vh;max-height:42dvh;overflow-y:auto;display:none;box-shadow:0 4px 14px rgba(0,0,0,.06)}
 .sug{padding:12px 14px;font-size:.95rem;border-bottom:1px solid var(--borde);cursor:pointer;min-height:48px}
 .sug:last-child{border-bottom:none}
 .sug small{display:block;color:var(--txt2);font-size:.75rem;margin-top:2px}
-.sug:active,.sug:hover{background:rgba(255,255,255,.08)}
+.sug:active,.sug:hover{background:var(--campo)}
 .sug-nota{padding:10px 14px;font-size:.8rem;color:var(--txt2)}
 </style>
 </head>
@@ -253,7 +266,7 @@ button{font:inherit;color:inherit}
   <div class="pin-cuerpo"><div class="pin-cabeza"><i></i></div><div class="pin-palo"></div></div>
 </div>
 
-<div class="marca" id="marca">🚖 Taxi Seguro Perote</div>
+<div class="marca" id="marca"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#fff"><path d="M9 3h6l.6 2H17a2 2 0 0 1 1.9 1.4L20.4 11H21a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-1v1.5a1.5 1.5 0 0 1-3 0V18H7v1.5a1.5 1.5 0 0 1-3 0V18H3a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1h.6L5.1 6.4A2 2 0 0 1 7 5h1.4zM7.3 7l-1.3 4h12l-1.3-4zM6.5 13a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm11 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></span><span>Taxi Seguro Perote<small>Servicio 24 horas</small></span></div>
 <button type="button" class="btn-redondo atras" id="btnAtras" aria-label="Regresar" hidden>
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 5l-7 7 7 7"/></svg>
 </button>
@@ -279,7 +292,7 @@ button{font:inherit;color:inherit}
         <span class="lupa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span>
       </button>
     </div>
-    <div class="seguro">🛡️ <span><b>Taxi seguro</b> · unidades monitoreadas por la central</span></div>
+    <div class="seguro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span><b>Taxi seguro</b> · unidades monitoreadas por la central</span></div>
     <div class="chips" id="chips"></div>
     <div class="resumen" id="resumen"></div>
 
@@ -289,9 +302,9 @@ button{font:inherit;color:inherit}
         <div class="detalle" id="detalle">Elige tu destino para ver el precio.</div>
         <div class="nota">Precio aproximado por kilómetros y minutos. La central te confirma el precio y el tiempo de llegada por WhatsApp.</div>
       </div>
-      <div class="campo"><span>🙋</span><input id="nombre" type="text" autocomplete="name" placeholder="Tu nombre (para que te ubique el taxista)" maxlength="60" required aria-required="true"></div>
-      <div class="campo"><span>#️⃣</span><input id="numero" type="text" inputmode="text" autocomplete="off" placeholder="Número de casa y colonia (opcional)" maxlength="60"></div>
-      <div class="campo"><span>🏠</span><input id="referencia" type="text" placeholder="Referencia: casa azul, frente a la tienda…" maxlength="120"></div>
+      <div class="campo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><input id="nombre" type="text" autocomplete="name" placeholder="Tu nombre (para que te ubique el taxista)" maxlength="60" required aria-required="true"></div>
+      <div class="campo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><input id="numero" type="text" inputmode="text" autocomplete="off" placeholder="Número de casa y colonia (opcional)" maxlength="60"></div>
+      <div class="campo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><input id="referencia" type="text" placeholder="Referencia: casa azul, frente a la tienda…" maxlength="120"></div>
       <div class="pago" role="group" aria-label="Forma de pago">
         <button type="button" id="pagoEfectivo" aria-pressed="true">💵 Efectivo</button>
         <button type="button" id="pagoTransferencia" aria-pressed="false">🏦 Transfer.</button>
@@ -360,7 +373,7 @@ const ZONA_BUSQUEDA = { oeste: -97.55, sur: 19.30, este: -96.95, norte: 19.80 };
 /* ---------------- SERVICIOS GRATUITOS (se pueden cambiar aquí sin tocar lo demás) ---------------- */
 const SERVICIOS = {
   MAPA: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-  MAPA_OSCURO: true,  // true = mapa oscuro (colores invertidos en el navegador)
+  MAPA_OSCURO: false, // true = mapa oscuro (colores invertidos en el navegador)
   RUTAS: ['https://routing.openstreetmap.de/routed-car/route/v1/driving/',   // FOSSGIS
           'https://router.project-osrm.org/route/v1/driving/'],             // respaldo
   PHOTON: 'https://photon.komoot.io',
@@ -548,7 +561,7 @@ function iniciarMapa() {
       + 'Búsqueda <a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a> · '
       + '<a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Corregir mapa</a>'
   }).addTo(mapa);
-  L.circleMarker([BASE.lat, BASE.lon], { radius: 7, color: '#FFD60A', fillColor: '#FFD60A', fillOpacity: .9 }).addTo(mapa).bindPopup('<b>Base Taxi Seguro Perote</b>');
+  L.circleMarker([BASE.lat, BASE.lon], { radius: 7, color: '#16161A', fillColor: '#16161A', fillOpacity: .9 }).addTo(mapa).bindPopup('<b>Base Taxi Seguro Perote</b>');
   mapa.on('click', e => alTocarMapa({ lat: e.latlng.lat, lon: e.latlng.lng }));
   mapa.on('movestart zoomstart', alEmpezarMover);
   mapa.on('moveend', alTerminarMover);
@@ -562,7 +575,7 @@ function marcar(tipo, p) {
   const m = marcas[tipo];
   if (!p) { if (m) { mapa.removeLayer(m); delete marcas[tipo]; } return; }
   if (m) { m.setLatLng([p.lat, p.lon]); return; }
-  const estilo = tipo === 'origen' ? 'background:#34C759;border-radius:50%' : 'background:#111';
+  const estilo = tipo === 'origen' ? 'background:#1E8E47;border-radius:50%' : 'background:#D7261E;border-radius:4px';
   const icon = L.divIcon({ className: '', html: `<div class="marca-punto" style="${estilo}"></div>`, iconSize: [20, 20], iconAnchor: [10, 10] });
   const mk = L.marker([p.lat, p.lon], { icon, keyboard: false }).addTo(mapa);
   mk.on('click', () => entrarPin(tipo));     // tocar un punto lo vuelve a editar
@@ -574,8 +587,8 @@ function dibujar(path, o, d) {
   if (linea) { mapa.removeLayer(linea); linea = null; }
   if (!o || !d || modoPin) return;
   linea = path
-    ? L.polyline(path.map(p => [p.lat, p.lon]), { color: '#0A84FF', weight: 5, opacity: .9 })
-    : L.polyline([[o.lat, o.lon], [d.lat, d.lon]], { color: '#0A84FF', weight: 4, dashArray: '8 8' });
+    ? L.polyline(path.map(p => [p.lat, p.lon]), { color: '#D7261E', weight: 6, opacity: .9 })
+    : L.polyline([[o.lat, o.lon], [d.lat, d.lon]], { color: '#D7261E', weight: 4, dashArray: '8 8' });
   linea.addTo(mapa);
   const pad = esCompu() ? { paddingTopLeft: [460, 70], paddingBottomRight: [40, 40] }
                         : { paddingTopLeft: [30, 80], paddingBottomRight: [30, $('hoja').offsetHeight + 30] };
@@ -647,7 +660,7 @@ function pintarBoton() {
   else {
     b.classList.add('wa');
     if (window.precargarFirebase) window.precargarFirebase();   // así el pedido se registra a tiempo en la central
-    b.textContent = cotizacion ? `💬 Pedir taxi · ${cotizacion.aproximado && $('precio').classList.contains('calc') ? '≈ ' : ''}$${cotizacion.total}` : '💬 Pedir taxi';
+    b.textContent = cotizacion ? `Pedir taxi · ${cotizacion.aproximado && $('precio').classList.contains('calc') ? '≈ ' : ''}$${cotizacion.total}` : 'Pedir taxi';
   }
 }
 function fijarPunto(tipo, p) {
@@ -1140,10 +1153,10 @@ function modoTaxiYa() {
   let activo = true;
   const caja = document.createElement('div');
   caja.setAttribute('role', 'alert');
-  caja.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:9999;background:#2C2C2E;border:2px solid #34C759;border-radius:16px;padding:14px;color:#fff;font:600 1rem -apple-system,Segoe UI,Roboto,sans-serif;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)';
+  caja.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:9999;background:#fff;border:2px solid #D7261E;border-radius:18px;padding:14px;color:#16161A;font:600 1rem -apple-system,Segoe UI,Roboto,sans-serif;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.2)';
   const txt = document.createElement('div'), cancelar = document.createElement('button');
   cancelar.type = 'button'; cancelar.textContent = 'Cancelar';
-  cancelar.style.cssText = 'margin-top:10px;min-height:44px;width:100%;border-radius:12px;border:1px solid #38383A;background:#3A3A3C;color:#fff;font:inherit;cursor:pointer';
+  cancelar.style.cssText = 'margin-top:10px;min-height:44px;width:100%;border-radius:12px;border:1.5px solid #E4E4EA;background:#F2F2F5;color:#16161A;font:inherit;cursor:pointer';
   caja.append(txt, cancelar); document.body.appendChild(caja);
   let cuenta = null, limite = 0, intentos = 0;
   // Si la app se va a segundo plano, la cuenta vuelve a empezar: nunca se manda un pedido que el cliente no está viendo.
