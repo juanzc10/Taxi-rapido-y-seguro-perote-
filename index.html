@@ -1304,7 +1304,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 window.puedeRecargar = () => !modoPin && !enviando && !puntos.destino && !new URLSearchParams(location.search).has('ya') && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
 </script>
 <script type="module">
-import { registrarPedido, seguirPedido, cancelarPedido, calificarPedido, fb } from './firebase-lib.js';
+import { registrarPedido, seguirPedido, leerPedido, cancelarPedido, calificarPedido, fb } from './firebase-lib.js';
 window.registrarPedido = registrarPedido;
 // Seguimiento del pedido: al volver de WhatsApp el cliente ve si ya le asignaron taxista.
 (function seguimiento() {
@@ -1429,10 +1429,10 @@ window.registrarPedido = registrarPedido;
   }
   // Se engancha al pedido guardado. Se vuelve a llamar al reabrir la app, al recuperar internet y al pedir
   // un taxi nuevo: al volver de WhatsApp el navegador suele restaurar la página sin ejecutar otra vez los scripts.
-  function arrancar() {
+  function arrancar(forzar) {
     const g = leerGuardado();
     if (!g) { if (idActual) { soltar(); window.pedidoEnCurso = false; vista(false, false); } return; }
-    if (idActual === g.id) return;            // ya lo estamos siguiendo
+    if (idActual === g.id && forzar !== true) return;   // ya lo estamos siguiendo
     soltar();
     idActual = g.id;
     const t = ++token, id = g.id;
@@ -1442,11 +1442,28 @@ window.registrarPedido = registrarPedido;
       .then(f => { if (t === token) parar = f; else try { f(); } catch (e) {} })
       .catch(() => { if (t === token) idActual = null; });
   }
-  window.seguirMiPedido = arrancar;
+  // Al volver a la app (por ejemplo, de WhatsApp) el escucha puede haberse quedado dormido:
+  // se lee el pedido directo del servidor y se vuelve a enganchar el escucha.
+  let refrescando = false;
+  async function refrescar() {
+    const g = leerGuardado(); if (!g || refrescando) return;
+    refrescando = true;
+    try {
+      const p = await leerPedido(g.id);
+      const actual = leerGuardado();
+      if (p !== undefined && actual && actual.id === g.id) pintar(p, g.id);
+    } catch (e) {}
+    finally { refrescando = false; }
+  }
+  const volver = () => { if (document.hidden) return; arrancar(true); refrescar(); };
+  window.seguirMiPedido = () => arrancar();
   arrancar();
-  window.addEventListener('pageshow', arrancar);
-  window.addEventListener('online', arrancar);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) arrancar(); });
+  window.addEventListener('pageshow', volver);
+  window.addEventListener('online', volver);
+  document.addEventListener('visibilitychange', volver);
+  window.addEventListener('focus', volver);
+  // Respaldo: mientras el pedido sigue activo y la app está a la vista, revisa cada 15 s.
+  setInterval(() => { if (!document.hidden && window.pedidoEnCurso) refrescar(); }, 15000);
 })();
 // Carga Firebase antes de que el cliente toque "Pedir taxi" (si no, los 2 s de espera no alcanzan para registrarlo).
 window.precargarFirebase = () => { fb().catch(() => {}); };

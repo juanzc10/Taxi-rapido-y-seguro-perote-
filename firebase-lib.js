@@ -38,3 +38,11 @@ export async function seguirPedido(id, alCambiar, alFallar) {
     s => alCambiar(s.exists() ? s.data() : null),
     e => alFallar && alFallar(e));
 }
+// Lee el pedido directo del servidor (no del caché). Sirve para refrescar al volver de WhatsApp,
+// porque en iPhone el escucha en vivo puede quedarse dormido mientras Safari está en segundo plano.
+export async function leerPedido(id) {
+  const f = await fb(); if (!f) return undefined;
+  const { doc, getDocFromServer } = f.fs;
+  const s = await getDocFromServer(doc(f.db, 'pedidos', id));
+  return s.exists() ? s.data() : null;
+}
