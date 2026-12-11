@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#1C1C1E">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#D7261E">
+<meta name="color-scheme" content="light">
 <meta name="robots" content="noindex, nofollow">
 <title>Central Taxi Seguro Perote</title>
 <link rel="icon" type="image/svg+xml" href="icon.svg">
@@ -31,58 +31,88 @@
 .leaflet-bottom{position:absolute;bottom:0;z-index:1000;pointer-events:none}
 .leaflet-right{right:0}
 
-:root{--bg:#1C1C1E;--card:#2C2C2E;--borde:#38383A;--txt:#fff;--txt2:#9A9AA0;--verde:#34C759;--azul:#0A84FF;--azul-btn:#0A5CB8;--rojo:#FF453A;--amar:#FFD60A}
-*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-body{background:var(--bg);color:var(--txt);padding:12px;max-width:900px;margin:0 auto}
+/* Diseño claro, rojo y blanco, igual que la app de clientes. */
+:root{--marca:#D7261E;--marca-osc:#B41C15;--marca-suave:#FDECEB;--bg:#F4F4F6;--card:#fff;--campo:#F2F2F5;--borde:#E4E4EA;--txt:#16161A;--txt2:#5F5F69;
+  --verde:#1E8E47;--verde-suave:#E7F6EC;--azul:#1A73E8;--mor:#7B3FC4;--amar:#E39A00;--amar-suave:#FFF4D6;--rojo:#D7261E;--sombra:0 4px 18px rgba(20,20,30,.08)}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--txt);padding:12px;max-width:900px;margin:0 auto;-webkit-font-smoothing:antialiased}
 [hidden]{display:none!important}
-h1{font-size:1.3rem}
+h1{font-size:1.3rem;letter-spacing:-.01em}
 header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
-header h1{font-size:1.1rem;line-height:1.2}.tools{display:flex;gap:6px;flex-shrink:0}.btn.ico{width:44px;padding:8px 0;font-size:1.1rem}.btn.ico.off{opacity:.45}
-.alerta-c{position:fixed;left:10px;right:10px;top:10px;z-index:2000;max-width:520px;margin:0 auto;background:#5a2623;color:#FFD9D5;border-radius:14px;padding:12px 40px 12px 14px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.6)}
+header h1{font-size:1.05rem;line-height:1.15}header h1 small{display:block;font-size:.72rem;color:var(--txt2);font-weight:600}
+.marca{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{width:40px;height:40px;border-radius:50%;background:var(--marca);display:flex;align-items:center;justify-content:center;flex:0 0 auto}.logo svg{width:24px;height:24px}
+.tools{display:flex;gap:6px;flex-shrink:0}.btn.ico{width:44px;padding:8px 0}.btn.ico svg{width:20px;height:20px}.btn.ico.off{opacity:.4}
+.alerta-c{position:fixed;left:10px;right:10px;top:10px;z-index:2000;max-width:520px;margin:0 auto;background:#fff;color:var(--txt);border-left:5px solid var(--marca);border-radius:14px;padding:12px 40px 12px 14px;font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,.18)}
 .alerta-c button{position:absolute;top:4px;right:4px;width:40px;height:40px;border:none;background:none;color:inherit;font-size:1rem}
 .form-pedido{display:flex;flex-direction:column;gap:8px;margin-top:10px}.form-pedido input,.form-pedido select{width:100%;min-width:0}.fila-np{display:flex;gap:8px}.fila-np>*{flex:1}
 .pago-c{font-size:.8rem;color:var(--txt2);margin-left:6px}
 .menu-msg{display:flex;flex-direction:column;gap:6px;flex-basis:100%}.menu-msg[hidden]{display:none}
-button,input{font:inherit;color:inherit}
-.btn{border:none;border-radius:10px;padding:10px 14px;background:#3A3A3C;cursor:pointer;min-height:44px}
-/* --azul-btn (más oscuro) para el fondo de los botones: el texto blanco sobre #0A84FF daba 3.6:1. */
-.btn.p{background:var(--azul-btn)}.btn.v{background:var(--verde);color:#000}.btn.r{background:#5a2623}
-input{background:var(--card);border:1px solid var(--borde);border-radius:10px;padding:10px 12px;width:100%}
-.login{max-width:340px;margin:60px auto;display:flex;flex-direction:column;gap:10px}
-.aviso{background:#3A1E1C;color:#FFC9C5;border-radius:12px;padding:14px;margin:12px 0;line-height:1.4}
+button,input,select{font:inherit;color:inherit}
+.btn{border:none;border-radius:12px;padding:10px 14px;background:var(--campo);color:var(--txt);cursor:pointer;min-height:44px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.p{background:var(--marca);color:#fff}.btn.p:active{background:var(--marca-osc)}.btn.v{background:var(--verde);color:#fff}.btn.r{background:#fff;color:var(--marca);border:1.5px solid var(--marca)}
+.btn.borde{background:#fff;border:1.5px solid var(--borde)}
+.btn:disabled{opacity:.5;cursor:default}
+input,select{background:var(--campo);border:1.5px solid var(--borde);border-radius:12px;padding:10px 12px;width:100%}
+input:focus,select:focus{outline:none;border-color:var(--marca);background:#fff}
+.login{max-width:360px;margin:60px auto;display:flex;flex-direction:column;gap:12px;text-align:center}
+.login .logo{width:64px;height:64px;margin:0 auto}.login .logo svg{width:38px;height:38px}
+.login p{color:var(--txt2);line-height:1.4}
+.aviso{background:var(--marca-suave);color:#8A1C16;border-radius:12px;padding:14px;margin:12px 0;line-height:1.4}
 .res{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
-.res div{background:var(--card);border-radius:12px;padding:10px 14px;flex:1;min-width:120px}
+.res div{background:var(--card);border-radius:14px;padding:10px 14px;flex:1;min-width:100px;box-shadow:var(--sombra)}
 .res small{color:var(--txt2);display:block}.res b{font-size:1.3rem}
+.res .hay{background:var(--marca);color:#fff}.res .hay small{color:#FFD9D5}
+.tit{font-size:1rem;margin:4px 2px 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .tabs{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto}
-.tabs .btn.act{background:var(--azul-btn)}
-.pedido{background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px;border-left:5px solid var(--amar)}
-.pedido.asignado{border-color:var(--azul)}.aviso-tx{flex-basis:100%;font-size:.8rem;line-height:1.3;margin:-2px 0 2px}.aviso-tx:empty{display:none}.aviso-tx.ok{color:#30D158}.aviso-tx.mal{color:#FF9F0A}
-.pedido.encamino{border-color:#BF5AF2}.pedido.llego{border-color:#30D158;box-shadow:0 0 0 2px rgba(48,209,88,.35)}.pedido.terminado{border-color:var(--verde)}.pedido.cancelado{border-color:var(--rojo);opacity:.7}
-.pedido.urgente{border-color:var(--rojo);background:#3a1d1b}
-.espera{font-weight:700;color:var(--amar)}.urgente .espera{color:#FF8A80}
+.tabs .btn{background:#fff;border:1.5px solid var(--borde);white-space:nowrap}.tabs .btn.act{background:var(--txt);border-color:var(--txt);color:#fff}
+.pedido{background:var(--card);border-radius:16px;padding:14px;margin-bottom:10px;border-left:6px solid var(--amar);box-shadow:var(--sombra)}
+.pedido.asignado{border-color:var(--azul)}.aviso-tx{flex-basis:100%;font-size:.82rem;line-height:1.3;margin:-2px 0 2px}.aviso-tx:empty{display:none}.aviso-tx.ok{color:var(--verde)}.aviso-tx.mal{color:#A35F00}
+.pedido.encamino{border-color:var(--mor)}.pedido.llego{border-color:var(--verde);box-shadow:0 0 0 2px rgba(30,142,71,.25)}.pedido.terminado{border-color:var(--verde)}.pedido.cancelado{border-color:#9A9AA0;opacity:.7}
+.pedido.urgente{border-color:var(--marca);background:var(--marca-suave)}
+.espera{font-weight:700;color:#A35F00}.urgente .espera{color:var(--marca)}
 .pedido.nuevo{animation:pulso 1s 3}
-@keyframes pulso{50%{background:#4a4420}}
+@keyframes pulso{50%{background:var(--amar-suave)}}
 .fila{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
-.hora{color:var(--txt2);font-size:.85rem}.tarifa{color:var(--verde);font-weight:700;font-size:1.2rem}
-.dato{margin-top:6px;line-height:1.35}.dato small{color:var(--txt2);display:block;font-size:.72rem}
-.dato a{color:#8EC5FF}
+.hora{color:var(--txt2);font-size:.85rem}.tarifa{color:var(--verde);font-weight:800;font-size:1.2rem}
+.dato{margin-top:6px;line-height:1.35}.dato small{color:var(--txt2);display:block;font-size:.7rem;font-weight:700;letter-spacing:.04em}
+.dato a{color:var(--azul)}
 .acciones{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
 .acciones input{flex:1;min-width:140px}
-.flota{background:var(--card);border-radius:14px;padding:12px;margin-bottom:12px}
+/* Asignar con un toque: taxistas libres, el más cercano primero. */
+.chips{display:flex;gap:6px;flex-wrap:wrap;flex-basis:100%}.chips:empty{display:none}
+.chips small{flex-basis:100%;color:var(--txt2);font-size:.78rem}
+.chip{border:1.5px solid var(--verde);background:var(--verde-suave);color:#0E6B32;border-radius:20px;padding:8px 12px;min-height:40px;font-weight:700;cursor:pointer}
+.chip span{font-weight:500;color:var(--txt2)}
+.chip:disabled{opacity:.5}
+.flota{background:var(--card);border-radius:16px;padding:12px;margin-bottom:12px;box-shadow:var(--sombra)}
+.flota>summary{cursor:pointer;font-weight:700;list-style-position:inside}
 .flota h2{font-size:1rem;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
-.flota h2 small{color:var(--txt2);font-weight:400}
+.flota h2 small,.flota summary small{color:var(--txt2);font-weight:400}
+.sub{border-top:1px solid var(--borde);margin-top:10px;padding-top:10px}.sub>summary{cursor:pointer;font-weight:700;color:var(--marca)}
+.sub h3{font-size:.9rem;margin:14px 0 4px}
 .taxis{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
-.taxi{display:flex;align-items:center;gap:6px;border-radius:20px;padding:6px 6px 6px 12px;background:#12301b;border:1px solid var(--verde);font-size:.92rem}
-.taxi.ocupado{background:#3a1d1b;border-color:var(--rojo)}
-.taxi.fuera{background:#2a2a2c;border-color:var(--borde);color:var(--txt2)}
+.taxi{display:flex;align-items:center;gap:6px;border-radius:20px;padding:6px 6px 6px 12px;background:var(--verde-suave);border:1.5px solid var(--verde);font-size:.92rem}
+.taxi::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--verde);flex:0 0 auto}
+.taxi.ocupado{background:var(--marca-suave);border-color:var(--marca)}.taxi.ocupado::before{background:var(--marca)}
+.taxi.fuera,.taxi.pausado{background:var(--campo);border-color:var(--borde);color:var(--txt2)}.taxi.fuera::before,.taxi.pausado::before{background:#9A9AA0}
 .taxi button{border:none;background:none;cursor:pointer;font-size:.95rem;padding:4px 6px;min-height:36px;min-width:36px}
 .taxi .est{font-size:.75rem;color:var(--txt2)}
-.nuevo-taxi{display:flex;gap:8px}.nuevo-taxi input{flex:1}
-.mapaT{height:340px;border-radius:12px;margin-top:10px;background:#1C1C1E}
-.cerca{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#242426;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:.9rem}
-.rep-tot{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.rep-tot div{background:#242426;border-radius:10px;padding:8px 12px;flex:1;min-width:110px}.rep-tot small{color:var(--txt2);display:block;font-size:.72rem}.rep-tot b{font-size:1.1rem}
+.mapaT{height:340px;border-radius:12px;margin-top:10px;background:#E9EBEE}
+.cerca{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--campo);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:.9rem}
+.rep-tot{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.rep-tot div{background:var(--campo);border-radius:10px;padding:8px 12px;flex:1;min-width:110px}.rep-tot small{color:var(--txt2);display:block;font-size:.72rem}.rep-tot b{font-size:1.1rem}
 #repTabla{width:100%;border-collapse:collapse;font-size:.92rem}#repTabla th{color:var(--txt2);font-weight:400;font-size:.75rem;text-align:right;padding:6px 4px}#repTabla th:first-child{text-align:left}#repTabla td{padding:8px 4px;border-top:1px solid var(--borde)}
 .vacio{color:var(--txt2);text-align:center;padding:40px 0}
+.err{color:var(--marca);font-size:.85rem;margin-top:6px}
+.ayuda{color:var(--txt2);font-size:.8rem;margin-top:8px;line-height:1.35}
+.dlg-fondo{position:fixed;inset:0;z-index:3000;background:rgba(10,10,14,.45);display:flex;align-items:flex-end;justify-content:center;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
+.dlg{width:100%;max-width:440px;background:var(--card);color:var(--txt);border-radius:20px;padding:18px;box-shadow:0 10px 40px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:12px}
+.dlg-txt{font-size:1.05rem;line-height:1.4;white-space:pre-line}
+.dlg-campo{font-size:1.4rem;font-weight:700;text-align:center}
+.dlg-err{color:var(--rojo);font-size:.9rem;min-height:0}.dlg-err:empty{display:none}
+.dlg-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dlg-btns .btn{width:100%}
+.dlg-btns .btn[hidden]+.btn,.dlg-btns .btn:only-child{grid-column:1/-1}
+@media (min-width:600px){.dlg-fondo{align-items:center}}
 </style>
 </head>
 <body>
@@ -91,24 +121,28 @@ input{background:var(--card);border:1px solid var(--borde);border-radius:10px;pa
 </section>
 
 <section id="vistaLogin" class="login" hidden>
-  <h1>🚖 Central Taxi Seguro Perote</h1>
-  <button class="btn p" id="btnEntrar">Entrar con Google</button>
-  <p id="errLogin" style="color:#FFC9C5;font-size:.9rem"></p>
+  <span class="logo"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M9 3h6l.6 2H17a2 2 0 0 1 1.9 1.4L20.4 11H21a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-1v1.5a1.5 1.5 0 0 1-3 0V18H7v1.5a1.5 1.5 0 0 1-3 0V18H3a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1h.6L5.1 6.4A2 2 0 0 1 7 5h1.4zM7.3 7l-1.3 4h12l-1.3-4zM6.5 13a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm11 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></span>
+  <h1>Central<br><small style="color:var(--txt2);font-weight:600;font-size:.9rem">Taxi Seguro Perote</small></h1>
+  <button class="btn borde" id="btnEntrar"><svg viewBox="0 0 48 48" aria-hidden="true" width="20" height="20"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6.1C12.3 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 2.9-2.2 5.4-4.7 7.1l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.5z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.7-4.2-13.6-10l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Entrar con Google</button>
+  <p id="errLogin" class="err"></p>
 </section>
 
 <section id="vistaPanel" hidden>
-  <header><h1>🚖 Central Taxi Seguro Perote</h1><div class="tools"><button class="btn ico" id="btnSonido" title="Sonido: sí" aria-label="Sonido: sí">🔔</button><button class="btn ico" id="btnPantalla" title="Pantalla encendida" aria-label="Pantalla encendida">🔆</button><button class="btn" id="btnSalir">Salir</button></div></header>
+  <header><div class="marca"><span class="logo"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M9 3h6l.6 2H17a2 2 0 0 1 1.9 1.4L20.4 11H21a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-1v1.5a1.5 1.5 0 0 1-3 0V18H7v1.5a1.5 1.5 0 0 1-3 0V18H3a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1h.6L5.1 6.4A2 2 0 0 1 7 5h1.4zM7.3 7l-1.3 4h12l-1.3-4zM6.5 13a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm11 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></span><h1>Central<small>Taxi Seguro Perote</small></h1></div><div class="tools"><button class="btn ico" id="btnSonido" title="Sonido: sí" aria-label="Sonido: sí"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></button><button class="btn ico" id="btnPantalla" title="Pantalla encendida" aria-label="Pantalla encendida"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button class="btn" id="btnSalir">Salir</button></div></header>
   <div class="res">
-    <div><small>Pendientes</small><b id="rPend">0</b></div>
-    <div title="Viajes terminados de los pedidos hechos hoy (solo de los últimos 100 pedidos). Para el total exacto usa 📊 Reporte."><small>Terminados hoy</small><b id="rTerm">0</b></div>
-    <div title="Suma de lo cobrado en los viajes terminados que se pidieron hoy (solo de los últimos 100 pedidos). Para el total exacto usa 📊 Reporte."><small>Cobrado hoy</small><b id="rTotal">$0</b></div>
+    <div id="cajaPend"><small>Pendientes</small><b id="rPend">0</b></div>
+    <div title="Viajes terminados de los pedidos hechos hoy (solo de los últimos 100 pedidos). Para el total exacto usa el Reporte."><small>Terminados hoy</small><b id="rTerm">0</b></div>
+    <div title="Suma de lo cobrado en los viajes terminados que se pidieron hoy (solo de los últimos 100 pedidos). Para el total exacto usa el Reporte."><small>Cobrado hoy</small><b id="rTotal">$0</b></div>
   </div>
+  <!-- Los pedidos van primero: es lo que la central mira todo el día. -->
+  <div class="tabs" id="tabs"></div>
+  <div id="lista"></div>
   <!-- Pedido manual: para los que llegan por llamada, WhatsApp o en persona -->
   <details class="flota" id="nuevoPedido">
-    <summary><h2 style="display:inline">➕ Nuevo pedido <small>(llamada o WhatsApp)</small></h2></summary>
+    <summary>Nuevo pedido <small>(llamada o WhatsApp)</small></summary>
     <form id="formPedido" class="form-pedido" autocomplete="off">
       <div class="fila-np">
-        <select id="npOrigen" aria-label="Cómo llegó el pedido"><option value="llamada">📞 Llamada</option><option value="whatsapp">💬 WhatsApp</option><option value="persona">🙋 En persona</option></select>
+        <select id="npOrigen" aria-label="Cómo llegó el pedido"><option value="llamada">Llamada</option><option value="whatsapp">WhatsApp</option><option value="persona">En persona</option></select>
         <input id="npNombre" placeholder="Nombre del cliente" maxlength="79">
       </div>
       <input id="npRecogida" placeholder="Dónde recoger * (calle, colonia)" maxlength="299" required>
@@ -116,72 +150,119 @@ input{background:var(--card);border:1px solid var(--borde);border-radius:10px;pa
       <input id="npDestino" placeholder="Destino (opcional)" maxlength="299">
       <div class="fila-np">
         <input id="npTarifa" type="number" inputmode="numeric" min="0" max="5000" step="1" placeholder="Tarifa $ (opcional)">
-        <select id="npPago" aria-label="Forma de pago"><option value="efectivo">💵 Efectivo</option><option value="transferencia">🏦 Transferencia</option><option value="tarjeta">💳 Tarjeta</option></select>
+        <select id="npPago" aria-label="Forma de pago"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="tarjeta">Tarjeta</option></select>
       </div>
       <input id="npTaxista" list="listaTaxis" placeholder="Taxista o número de taxi (vacío = queda pendiente)" maxlength="60">
       <div id="npAviso" class="aviso-tx"></div>
       <button class="btn p" type="submit" id="npCrear">Crear pedido</button>
     </form>
   </details>
-  <div class="flota">
-    <h2>🚕 Taxistas <small id="flotaRes"></small></h2>
+  <!-- Una sola sección de taxistas: quién está libre, alta y edición, y acceso a la app. -->
+  <div class="flota" id="panelTaxis">
+    <h2>Taxistas <small id="flotaRes"></small></h2>
     <div class="taxis" id="taxis"></div>
-    <form class="nuevo-taxi" id="formTaxi"><input id="nuevoTaxi" placeholder="Agregar taxista / unidad (ej. Juan, Unidad 5)" maxlength="60" autocomplete="off"><button class="btn p" type="submit">Agregar</button></form>
     <datalist id="listaTaxis"></datalist>
+    <details class="sub" id="regTaxistas">
+      <summary>Agregar o editar taxista <small id="regRes"></small></summary>
+      <p class="ayuda">Escribe su <b>correo de Google</b> para que use la app del taxista y el cliente reciba su <b>número de taxi y placas</b>. Sin correo, el taxista queda solo en este celular, sin app. Al asignar un pedido se usa el <b>nombre exacto</b>.</p>
+      <form id="regForm" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+        <input id="regNombre" placeholder="Nombre *" required maxlength="60" autocomplete="off" style="flex:2;min-width:150px">
+        <input id="regUnidad" placeholder="Taxi # (ej. 190)" maxlength="30" autocomplete="off" style="flex:1;min-width:90px">
+        <input id="regPlacas" placeholder="Placas (ej. ABC-123)" maxlength="15" autocomplete="off" style="flex:1;min-width:110px;text-transform:uppercase">
+        <input id="regCorreo" type="email" placeholder="Correo de Google (para la app)" maxlength="100" autocomplete="off" style="flex:2;min-width:200px">
+        <button class="btn p" type="submit" style="flex:1;min-width:120px">Guardar taxista</button>
+      </form>
+      <p id="regErr" class="err"></p>
+      <h3>Acceso a la app</h3>
+      <div id="regLista"></div>
+    </details>
   </div>
-  <!-- App del taxista: registro de correos (bloque independiente; ver taxista.html) -->
-  <details class="flota" id="regTaxistas">
-    <summary style="cursor:pointer;font-weight:600">📱 App del taxista <small id="regRes" style="color:var(--txt2);font-weight:400"></small></summary>
-    <p style="color:var(--txt2);font-size:.85rem;margin:8px 0;line-height:1.35">Registra el correo de Google de cada taxista, con su <b>número de taxi y placas</b> (se las mandas al cliente al asignar). Para corregir datos, toca ✏️. Al asignar un pedido escribe el <b>nombre exactamente igual</b> para que le aparezca en <b>taxista.html</b>.</p>
-    <div id="regLista"></div>
-    <form id="regForm" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
-      <input id="regCorreo" type="email" placeholder="correo@gmail.com" required maxlength="100" autocomplete="off" style="flex:2;min-width:180px">
-      <input id="regNombre" placeholder="Nombre (igual que al asignar)" required maxlength="60" autocomplete="off" style="flex:2;min-width:150px">
-      <input id="regUnidad" placeholder="Taxi # (ej. 190)" maxlength="30" autocomplete="off" style="flex:1;min-width:90px">
-      <input id="regPlacas" placeholder="Placas (ej. ABC-123)" maxlength="15" autocomplete="off" style="flex:1;min-width:110px;text-transform:uppercase">
-      <button class="btn p" type="submit">Registrar</button>
-    </form>
-    <p id="regErr" style="color:#FFC9C5;font-size:.85rem;margin-top:6px"></p>
-  </details>
   <details class="flota" id="mapaTaxis">
-    <summary style="cursor:pointer;font-weight:600">🗺️ Mapa de taxistas <small id="mapaRes" style="color:var(--txt2);font-weight:400"></small></summary>
+    <summary>Mapa de taxistas <small id="mapaRes"></small></summary>
     <div class="mapaT" id="mapaT"></div>
     <div id="cercanos"></div>
-    <p style="color:var(--txt2);font-size:.78rem;margin-top:8px;line-height:1.35">🟢 libre · 🔴 ocupado · ⚪ sin señal (más de 3 min) · 🟡 pedido pendiente · 🔵 pedido asignado. Solo aparecen taxistas en turno que abrieron su página de taxista.</p>
+    <p class="ayuda">Verde: libre · rojo: ocupado · gris: sin señal (más de 3 min) · amarillo: pedido pendiente · azul: pedido asignado. Solo aparecen taxistas en turno que abrieron su app de taxista.</p>
   </details>
   <details class="flota" id="reporte">
-    <summary style="cursor:pointer;font-weight:600">📊 Reporte de viajes y cobros</summary>
+    <summary>Reporte de viajes y cobros</summary>
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center">
-      <select id="repRango" style="background:var(--card);color:var(--txt);border:1px solid var(--borde);border-radius:10px;padding:10px;font:inherit">
+      <select id="repRango" style="width:auto">
         <option value="hoy">Hoy</option><option value="ayer">Ayer</option><option value="7">Últimos 7 días</option><option value="mes">Este mes</option><option value="mesp">Mes pasado</option>
       </select>
       <input id="repComision" type="number" min="0" max="100" step="0.5" placeholder="Comisión % (opcional)" style="flex:1;min-width:150px">
-      <button class="btn" id="repActualizar" type="button">🔄 Actualizar</button>
+      <button class="btn" id="repActualizar" type="button">Actualizar</button>
     </div>
-    <p id="repMsg" style="color:#FFC9C5;font-size:.85rem;margin-top:6px"></p>
+    <p id="repMsg" class="err"></p>
     <h3 id="repTitulo" style="font-size:.95rem;margin-top:8px"></h3>
     <div class="rep-tot" id="repTotales"></div>
     <table id="repTabla"></table>
     <div id="repAcciones" hidden style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
-      <button class="btn" id="repCsvResumen" type="button">⬇️ Resumen (Excel/CSV)</button>
-      <button class="btn" id="repCsvViajes" type="button">⬇️ Todos los viajes (Excel/CSV)</button>
+      <button class="btn" id="repCsvResumen" type="button">Descargar resumen (Excel/CSV)</button>
+      <button class="btn" id="repCsvViajes" type="button">Descargar todos los viajes (Excel/CSV)</button>
     </div>
-    <p style="color:var(--txt2);font-size:.78rem;margin-top:8px;line-height:1.35">Cuenta solo viajes <b>terminados</b>. El monto es lo que se anotó como cobrado al terminar; si no se anotó, la tarifa estimada. ⭐ es el promedio de las calificaciones de los clientes. Cada viaje cuenta en el día y la hora en que el <b>cliente pidió</b> el taxi: un viaje pedido antes de medianoche y terminado después cuenta en el día en que se pidió.</p>
+    <p class="ayuda">Cuenta solo viajes <b>terminados</b>. El monto es lo que se anotó como cobrado al terminar; si no se anotó, la tarifa estimada. ⭐ es el promedio de las calificaciones de los clientes. Cada viaje cuenta en el día y la hora en que el <b>cliente pidió</b> el taxi: un viaje pedido antes de medianoche y terminado después cuenta en el día en que se pidió.</p>
   </details>
-  <div class="tabs" id="tabs"></div>
-  <div id="lista"></div>
 </section>
+<!-- Ventanas propias (en vez de alert/prompt/confirm del navegador): se ven igual en todos los celulares. -->
+<div class="dlg-fondo" id="dlg" hidden><form class="dlg" id="dlgForm" method="dialog" autocomplete="off">
+  <p class="dlg-txt" id="dlgTxt"></p>
+  <input class="dlg-campo" id="dlgCampo" hidden>
+  <p class="dlg-err" id="dlgErr"></p>
+  <div class="dlg-btns"><button type="button" class="btn" id="dlgNo">Cancelar</button><button type="submit" class="btn p" id="dlgSi">Aceptar</button></div>
+</form></div>
+<script>
+// dlg.avisar(texto) · dlg.confirmar(texto, {si, no, peligro}) → true/false · dlg.pedir(texto, {valor, tipo, si, no, validar, ...}) → texto o null
+(function () {
+  const $ = id => document.getElementById(id);
+  let cola = Promise.resolve();
+  function abrir(o) {
+    return new Promise(fin => {
+      const fondo = $('dlg'), campo = $('dlgCampo'), si = $('dlgSi'), no = $('dlgNo'), err = $('dlgErr');
+      $('dlgTxt').textContent = o.texto; err.textContent = '';
+      si.textContent = o.si || 'Aceptar'; si.className = 'btn ' + (o.peligro ? 'r' : 'p');
+      no.textContent = o.no || 'Cancelar'; no.hidden = !!o.soloOk;
+      campo.hidden = !o.campo;
+      if (o.campo) {
+        campo.type = o.tipo || 'text'; campo.value = o.valor || ''; campo.placeholder = o.placeholder || '';
+        campo.inputMode = o.tipo === 'number' ? 'numeric' : o.tipo === 'tel' ? 'tel' : 'text';
+        if (o.tipo === 'number') { campo.min = '0'; campo.max = '5000'; campo.step = '1'; }
+      }
+      const cerrar = v => { fondo.hidden = true; $('dlgForm').onsubmit = null; no.onclick = null; document.removeEventListener('keydown', tecla); fin(v); };
+      const tecla = e => { if (e.key === 'Escape') cerrar(o.campo ? null : false); };
+      $('dlgForm').onsubmit = e => {
+        e.preventDefault();
+        if (!o.campo) return cerrar(true);
+        const m = o.validar ? o.validar(campo.value) : '';
+        if (m) { err.textContent = m; campo.focus(); return; }
+        cerrar(campo.value);
+      };
+      no.onclick = () => cerrar(o.campo ? null : false);
+      document.addEventListener('keydown', tecla);
+      fondo.hidden = false;
+      setTimeout(() => (o.campo ? campo : si).focus(), 30);
+      if (o.campo && campo.select) setTimeout(() => campo.select(), 40);
+    });
+  }
+  // Una ventana a la vez: si llegan dos avisos juntos, salen uno tras otro.
+  const turno = o => (cola = cola.then(() => abrir(o)));
+  window.dlg = {
+    avisar: (texto, si) => turno({ texto, si: si || 'Entendido', soloOk: true }),
+    confirmar: (texto, op = {}) => turno({ texto, ...op }),
+    pedir: (texto, op = {}) => turno({ texto, campo: true, ...op })
+  };
+})();
+</script>
 
 <script type="module">
 import { fb } from './firebase-lib.js';
 import { firebaseListo } from './firebase-config.js';
 const $ = id => document.getElementById(id);
-const ESTADOS = { pendiente: 'Pendiente', asignado: 'Asignado', encamino: 'En camino', llego: '📍 Ya llegó', terminado: 'Terminado', cancelado: 'Cancelado' };
+const ESTADOS = { pendiente: 'Pendiente', asignado: 'Asignado', encamino: 'En camino', llego: 'Ya llegó', terminado: 'Terminado', cancelado: 'Cancelado' };
 const FILTROS = [['activos', 'Activos'], ['terminado', 'Terminados'], ['cancelado', 'Cancelados'], ['todos', 'Todos']];
 const norm = t => (t || '').trim().toLowerCase();
 const montoDe = p => typeof p.cobrado === 'number' ? p.cobrado : (Number(p.tarifa) || 0);   // lo cobrado; si no se anotó, la tarifa estimada
-const PAGO_TXT = { efectivo: '· 💵 Efectivo', transferencia: '· 🏦 Transferencia', tarjeta: '· 💳 Tarjeta' };
-const ORIGEN_TXT = { llamada: '· 📞 Llamada', whatsapp: '· 💬 WhatsApp', persona: '· 🙋 En persona' };
+const PAGO_TXT = { efectivo: '· Efectivo', transferencia: '· Transferencia', tarjeta: '· Tarjeta' };
+const ORIGEN_TXT = { llamada: '· Llamada', whatsapp: '· WhatsApp', persona: '· En persona' };
 let flota = [], fuera = new Set(), tels = {};   // se guarda en este aparato (no requiere cambios en Firebase)
 try { flota = JSON.parse(localStorage.getItem('taxiFlota') || '[]'); fuera = new Set(JSON.parse(localStorage.getItem('taxiFuera') || '[]')); tels = JSON.parse(localStorage.getItem('taxiTels') || '{}') || {}; } catch (e) {}
 const guardarFlota = () => { try { localStorage.setItem('taxiFlota', JSON.stringify(flota)); localStorage.setItem('taxiFuera', JSON.stringify([...fuera])); localStorage.setItem('taxiTels', JSON.stringify(tels)); } catch (e) {} };
@@ -189,11 +270,12 @@ const limpiaTel = t => { const d = String(t || '').replace(/\D/g, ''); return d.
 // Taxistas registrados con app (Firebase): su turno, teléfono, taxi y placas se comparten entre todos los celulares de la central.
 const ficha = n => (window.__taxiDatos || {})[norm(n)] || null;
 const telDe = n => { const d = ficha(n); return (d && d.tel) || tels[norm(n)] || ''; };
-function pedirTel(nombre) {
-  const v = prompt('WhatsApp de ' + nombre + ' (10 dígitos). Déjalo vacío para quitarlo:', telDe(nombre).replace(/^52/, ''));
+async function pedirTel(nombre) {
+  const v = await dlg.pedir('WhatsApp de ' + nombre + ' (10 dígitos). Déjalo vacío para quitarlo.', {
+    valor: telDe(nombre).replace(/^52/, ''), tipo: 'tel', placeholder: '2821234567', si: 'Guardar',
+    validar: x => !x.trim() || limpiaTel(x) ? '' : 'Número no válido. Escribe 10 dígitos, por ejemplo 2821234567.' });
   if (v === null) return false;
   const t = v.trim() ? limpiaTel(v) : '';
-  if (v.trim() && !t) { alert('Número no válido. Escribe 10 dígitos, por ejemplo 2821234567.'); return false; }
   const d = ficha(nombre);
   if (d && window.__taxiActualizar) { window.__taxiActualizar(d.id, { tel: t }); delete tels[norm(nombre)]; guardarFlota(); return true; }   // se guarda en Firebase y se ve en todos los aparatos
   if (t) tels[norm(nombre)] = t; else delete tels[norm(nombre)];
@@ -241,19 +323,15 @@ async function init() {
   $('btnSalir').onclick = () => signOut(f.auth);
   // Pantalla encendida: con la pantalla apagada Android pausa la página y no suenan los avisos.
   const ponerPantallaTxt = () => { const b = $('btnPantalla'), t = !('wakeLock' in navigator) ? 'Pantalla: no disponible' : pantalla ? 'Pantalla encendida' : 'Pantalla normal (se puede apagar)'; b.title = t; b.setAttribute('aria-label', t); b.classList.toggle('off', !pantalla || !('wakeLock' in navigator)); };
-  $('btnPantalla').onclick = () => { if (!('wakeLock' in navigator)) { alert('Este navegador no permite mantener la pantalla encendida. Desactiva el bloqueo automático del celular o usa Chrome.'); return; }
+  $('btnPantalla').onclick = () => { if (!('wakeLock' in navigator)) { dlg.avisar('Este navegador no permite mantener la pantalla encendida. Desactiva el bloqueo automático del celular o usa Chrome.'); return; }
     pantalla = !pantalla; try { localStorage.setItem('taxiPantalla', pantalla ? '1' : '0'); } catch (e) {} ponerPantallaTxt(); if (pantalla) pedirPantalla(); else liberarPantalla(); };
   ponerPantallaTxt(); pedirPantalla();
   document.addEventListener('pointerdown', pedirPantalla, { once: true });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) pedirPantalla(); });
-  $('btnSonido').onclick = () => { sonido = !sonido; const b = $('btnSonido'); b.textContent = sonido ? '🔔' : '🔕'; b.title = 'Sonido: ' + (sonido ? 'sí' : 'no'); b.setAttribute('aria-label', b.title); b.classList.toggle('off', !sonido); if (sonido) pitido(); };
+  $('btnSonido').onclick = () => { sonido = !sonido; const b = $('btnSonido'); b.title = 'Sonido: ' + (sonido ? 'sí' : 'no'); b.setAttribute('aria-label', b.title); b.classList.toggle('off', !sonido); if (sonido) pitido(); };
   FILTROS.forEach(([k, t]) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = t; b.dataset.k = k; b.onclick = () => { filtro = k; pintar(); }; $('tabs').appendChild(b); });
-  $('formTaxi').onsubmit = e => {
-    e.preventDefault();
-    const n = $('nuevoTaxi').value.trim().slice(0, 60);
-    if (n && !flota.some(x => norm(x) === norm(n))) { flota.push(n); guardarFlota(); }
-    $('nuevoTaxi').value = ''; pintar();
-  };
+  // Taxista sin correo (sin app): se guarda solo en este celular. Lo usa el formulario de "Agregar o editar taxista".
+  window.__agregarLocal = n => { n = String(n || '').trim().slice(0, 60); if (n && !flota.some(x => norm(x) === norm(n))) { flota.push(n); guardarFlota(); } pintar(); };
   let baja = null;
   onAuthStateChanged(f.auth, u => {
     $('vistaLogin').hidden = !!u; $('vistaPanel').hidden = !u;
@@ -341,7 +419,7 @@ async function copiarTexto(t) {
 }
 async function cambiar(p, estado, extra = {}) {
   const { doc, updateDoc } = f.fs;
-  try { await updateDoc(doc(f.db, 'pedidos', p.id), { ...extra, estado }); } catch (e) { alert('No se pudo actualizar: ' + e.message); }
+  try { await updateDoc(doc(f.db, 'pedidos', p.id), { ...extra, estado }); } catch (e) { dlg.avisar('No se pudo actualizar: ' + e.message); }
 }
 // Busca al taxista registrado con app por nombre (sin importar mayúsculas) o por número de taxi ("190", "Taxi 190").
 // Devuelve el nombre EXACTO de su ficha, que es el que su app usa para ver el viaje.
@@ -362,21 +440,21 @@ function iniciarPedidoManual() {
   $('npTaxista').addEventListener('input', () => avisoTaxista($('npTaxista').value, $('npAviso')));
   fp.addEventListener('submit', async e => {
     e.preventDefault();
-    if (!f) { alert('Todavía no hay conexión con Firebase.'); return; }
+    if (!f) { dlg.avisar('Todavía no hay conexión con Firebase.'); return; }
     const txt = (id, max) => $(id).value.trim().slice(0, max);
     const recogida = txt('npRecogida', 299);
-    if (!recogida) { alert('Escribe dónde recoger al cliente.'); $('npRecogida').focus(); return; }
+    if (!recogida) { dlg.avisar('Escribe dónde recoger al cliente.'); $('npRecogida').focus(); return; }
     const d = { origen: $('npOrigen').value, recogida, pago: $('npPago').value, estado: 'pendiente', creado: f.fs.serverTimestamp() };
     const nombre = txt('npNombre', 79), ref = txt('npReferencia', 199), dest = txt('npDestino', 299);
     if (nombre) d.nombre = nombre; if (ref) d.referencia = ref; if (dest) d.destino = dest;
     const tv = $('npTarifa').value.trim();
-    if (tv) { const n = Math.round(Number(tv)); if (!isFinite(n) || n < 0 || n > 5000) { alert('La tarifa debe ser un número entre 0 y 5000.'); return; } d.tarifa = n; }
+    if (tv) { const n = Math.round(Number(tv)); if (!isFinite(n) || n < 0 || n > 5000) { dlg.avisar('La tarifa debe ser un número entre 0 y 5000.'); return; } d.tarifa = n; }
     const tx = $('npTaxista').value.trim();
     if (tx) {
       const c = canonTaxista(tx);
-      if (!c.listo) { alert('Espera a que cargue la lista de taxistas.'); return; }
-      if (c.varios.length) { alert('Hay varios taxistas con ese taxi. Escribe el nombre.'); return; }
-      if (c.hay && !c.registrado && !confirm('"' + c.nombre + '" no está registrado con app: no verá el viaje en su app.\n\n¿Crear el pedido asignado a él de todos modos?')) return;
+      if (!c.listo) { dlg.avisar('Espera a que cargue la lista de taxistas.'); return; }
+      if (c.varios.length) { dlg.avisar('Hay varios taxistas con ese taxi. Escribe el nombre.'); return; }
+      if (c.hay && !c.registrado && !await dlg.confirmar('"' + c.nombre + '" no está registrado con app: no verá el viaje en su app.\n\n¿Crear el pedido asignado a él de todos modos?', { si: 'Crear pedido', no: 'Regresar' })) return;
       d.taxista = c.nombre; d.estado = 'asignado';
       const x = extraTaxi(c.nombre); if (x.unidad) d.unidad = x.unidad; if (x.placas) d.placas = x.placas;
     }
@@ -385,8 +463,8 @@ function iniciarPedidoManual() {
       await f.fs.addDoc(f.fs.collection(f.db, 'pedidos'), d);
       fp.reset(); $('npAviso').textContent = ''; $('npAviso').className = 'aviso-tx';
       $('nuevoPedido').open = false;
-      b.textContent = '✅ Pedido creado'; setTimeout(() => { b.textContent = 'Crear pedido'; }, 2000);
-    } catch (er) { b.textContent = 'Crear pedido'; alert('No se pudo crear el pedido: ' + er.message + ' (¿publicaste las reglas nuevas?)'); }
+      b.textContent = 'Pedido creado'; setTimeout(() => { b.textContent = 'Crear pedido'; }, 2000);
+    } catch (er) { b.textContent = 'Crear pedido'; dlg.avisar('No se pudo crear el pedido: ' + er.message + ' (¿publicaste las reglas nuevas?)'); }
     finally { b.disabled = false; }
   });
 }
@@ -394,11 +472,11 @@ function avisoTaxista(valor, el) {
   const c = canonTaxista(valor);
   el.className = 'aviso-tx';
   if (!c.nombre) { el.textContent = ''; return c; }
-  if (!c.listo) { el.classList.add('mal'); el.textContent = '⏳ Todavía se está cargando la lista de taxistas; espera un momento antes de asignar.'; return c; }
+  if (!c.listo) { el.classList.add('mal'); el.textContent = 'Todavía se está cargando la lista de taxistas; espera un momento antes de asignar.'; return c; }
   if (!c.hay) { el.textContent = ''; return c; }
-  if (c.registrado) { el.classList.add('ok'); el.textContent = '✅ ' + c.nombre + (c.ficha.unidad ? ' · Taxi ' + c.ficha.unidad : '') + (c.ficha.placas ? ' · ' + c.ficha.placas : '') + (c.ficha.estado === 'fuera' ? ' (fuera de turno)' : ''); }
-  else if (c.varios.length) { el.classList.add('mal'); el.textContent = '⚠️ Hay ' + c.varios.length + ' taxistas con ese taxi (' + c.varios.map(x => x.nombre).join(', ') + '). Escribe el nombre.'; }
-  else { el.classList.add('mal'); el.textContent = '⚠️ "' + c.nombre + '" no está registrado con app: no verá el viaje en su app y el cliente no recibirá taxi ni placas. Elige uno de la lista.'; }
+  if (c.registrado) { el.classList.add('ok'); el.textContent = 'Registrado: ' + c.nombre + (c.ficha.unidad ? ' · Taxi ' + c.ficha.unidad : '') + (c.ficha.placas ? ' · ' + c.ficha.placas : '') + (c.ficha.estado === 'fuera' ? ' (fuera de turno)' : ''); }
+  else if (c.varios.length) { el.classList.add('mal'); el.textContent = 'Hay ' + c.varios.length + ' taxistas con ese taxi (' + c.varios.map(x => x.nombre).join(', ') + '). Escribe el nombre.'; }
+  else { el.classList.add('mal'); el.textContent = '"' + c.nombre + '" no está registrado con app: no verá el viaje en su app y el cliente no recibirá taxi ni placas. Elige uno de la lista.'; }
   return c;
 }
 async function guardarTaxista(p, valor) {
@@ -408,7 +486,7 @@ async function guardarTaxista(p, valor) {
   if (c.varios.length) return;   // número de taxi repetido: se resuelve al tocar Asignar
   if (c.hay && !c.registrado && v) return;   // un nombre que no coincide no se guarda solo: se confirma al tocar Asignar
   if (v === (p.taxista || '')) return;
-  try { await updateDoc(doc(f.db, 'pedidos', p.id), { taxista: v, ...extraTaxi(v) }); } catch (e) { alert('No se pudo guardar el taxista: ' + e.message); }
+  try { await updateDoc(doc(f.db, 'pedidos', p.id), { taxista: v, ...extraTaxi(v) }); } catch (e) { dlg.avisar('No se pudo guardar el taxista: ' + e.message); }
 }
 function pintarFlota() {
   const activos = pedidos.filter(p => ['pendiente', 'asignado', 'encamino', 'llego'].includes(p.estado) && norm(p.taxista));
@@ -427,7 +505,7 @@ function pintarFlota() {
     if (estado === 'libre') libres++; else if (estado === 'ocupado') ocup++;
     const c = document.createElement('div'); c.className = 'taxi ' + estado;
     const t = document.createElement('span');
-    t.textContent = (estado === 'libre' ? '🟢 ' : estado === 'ocupado' ? '🔴 ' : '⚪ ') + n + (d && d.unidad ? ' · Taxi ' + d.unidad : '') + (d ? ' 📱' : '');
+    t.textContent = n + (d && d.unidad ? ' · Taxi ' + d.unidad : '') + (d ? '' : ' · sin app');
     const e = document.createElement('span'); e.className = 'est';
     e.textContent = estado === 'libre' ? 'libre' : estado === 'ocupado' ? ('con ' + (mios[0].nombre || 'cliente')) : 'fuera de turno';
     c.append(t, e);
@@ -435,19 +513,21 @@ function pintarFlota() {
       const tg = document.createElement('button'); tg.title = estado === 'fuera' ? 'Poner en turno' : 'Sacar de turno'; tg.textContent = estado === 'fuera' ? '▶️' : '⏸️';
       tg.onclick = () => { if (d && window.__taxiActualizar) { window.__taxiActualizar(d.id, { estado: estado === 'fuera' ? 'libre' : 'fuera' }); return; } if (fuera.has(norm(n))) fuera.delete(norm(n)); else fuera.add(norm(n)); guardarFlota(); pintar(); };
       const tf = document.createElement('button'); tf.title = telDe(n) ? 'WhatsApp: ' + telDe(n) : 'Agregar WhatsApp'; tf.textContent = telDe(n) ? '📞' : '➕📞';
-      tf.onclick = () => { if (pedirTel(n)) pintar(); };
+      tf.onclick = async () => { if (await pedirTel(n)) pintar(); };
       const x = document.createElement('button'); x.title = 'Quitar de la lista'; x.textContent = '✕';
-      x.onclick = () => { if (confirm('¿Quitar a ' + n + ' de la lista?')) { flota = flota.filter(y => norm(y) !== norm(n)); fuera.delete(norm(n)); guardarFlota(); pintar(); } };
+      x.onclick = async () => { if (await dlg.confirmar('¿Quitar a ' + n + ' de la lista?', { si: 'Quitar', peligro: true })) { flota = flota.filter(y => norm(y) !== norm(n)); fuera.delete(norm(n)); guardarFlota(); pintar(); } };
       c.append(tg, tf);
       if (!d) c.append(x);   // los registrados con app se quitan en "App del taxista"
     } else {
       const tf = document.createElement('button'); tf.title = telDe(n) ? 'Llamar: ' + telDe(n) : 'Agregar WhatsApp'; tf.textContent = telDe(n) ? '📞' : '➕📞';
-      tf.onclick = () => { const t = telDe(n); if (t) location.href = 'tel:+' + t; else if (pedirTel(n)) pintar(); };
+      tf.onclick = async () => { const t = telDe(n); if (t) location.href = 'tel:+' + t; else if (await pedirTel(n)) pintar(); };
       c.append(tf);
     }
     cont.appendChild(c);
   });
-  // El conteo cuenta también a los registrados con app (📱), que no están en "flota" (la lista de este aparato).
+  // El conteo cuenta también a los registrados con app, que no están en "flota" (la lista de este aparato).
+  libresAhora = orden.filter(n => { const d = ficha(n); const base = d ? (d.activo === false || d.estado === 'fuera' ? 'fuera' : 'libre') : (fuera.has(norm(n)) ? 'fuera' : 'libre');
+    return base === 'libre' && !activos.some(p => norm(p.taxista) === norm(n)); });
   if (!orden.length) { const v = document.createElement('div'); v.className = 'est'; v.style.color = 'var(--txt2)'; v.textContent = 'Agrega a tus taxistas para ver quién está libre.'; cont.appendChild(v); }
   $('flotaRes').textContent = orden.length ? `${libres} libres · ${ocup} ocupados` : '';
   // Sugerencias al asignar: primero los libres.
@@ -462,7 +542,7 @@ function actualizarEspera() {
   let urgentes = 0;
   document.querySelectorAll('.espera').forEach(w => {
     const min = Math.max(0, Math.floor((Date.now() - Number(w.dataset.t)) / 60000));
-    w.textContent = '⏱ Esperando ' + (min < 1 ? 'menos de 1 min' : min + ' min') + (min >= ALERTA_MIN ? ' — ¡sin atender!' : '');
+    w.textContent = 'Esperando ' + (min < 1 ? 'menos de 1 min' : min + ' min') + (min >= ALERTA_MIN ? ' — ¡sin atender!' : '');
     const urg = min >= ALERTA_MIN; w.closest('.pedido').classList.toggle('urgente', urg); if (urg) urgentes++;
   });
   const pend = pedidos.filter(p => p.estado === 'pendiente').length;
@@ -478,14 +558,15 @@ function pintar() {
   if (escribiendo) {
     const ti = [...document.querySelectorAll('#lista input[data-pedido]')].find(x => x.dataset.pedido === escribiendo.id);
     if (ti) { ti.value = escribiendo.valor; ti.focus(); try { ti.setSelectionRange(escribiendo.ini, escribiendo.fin); } catch (e) {}
-      if (ti.oninput) ti.oninput(); }   // el ✅/⚠️ debe corresponder a lo que quedó escrito, no al taxista ya guardado
+      if (ti.oninput) ti.oninput(); }   // el aviso debe corresponder a lo que quedó escrito, no al taxista ya guardado
   }
 }
 function pintarLista() {
   window.__pedidos = pedidos; window.dispatchEvent(new CustomEvent('pedidos-central'));
   pintarFlota();
   document.querySelectorAll('#tabs .btn').forEach(b => b.classList.toggle('act', b.dataset.k === filtro));
-  $('rPend').textContent = pedidos.filter(p => p.estado === 'pendiente').length;
+  const nPend = pedidos.filter(p => p.estado === 'pendiente').length;
+  $('rPend').textContent = nPend; $('cajaPend').classList.toggle('hay', nPend > 0);
   const term = pedidos.filter(p => p.estado === 'terminado' && hoy(p.creado));
   $('rTerm').textContent = term.length;
   $('rTotal').textContent = '$' + term.reduce((s, p) => s + montoDe(p), 0);
@@ -517,63 +598,96 @@ function pintarLista() {
     const av = document.createElement('div');
     ti.oninput = () => avisoTaxista(ti.value, av);
     ac.appendChild(ti); ac.appendChild(av); avisoTaxista(ti.value, av);
-    const btn = (txt, cls, est) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = txt; b.onclick = () => {
+    const btn = (txt, cls, est) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = txt; b.onclick = async () => {
       const c = canonTaxista(ti.value), tx = c.nombre;
       const guardaTx = !!tx && (tx !== (p.taxista || '') || est === 'asignado');   // sí se va a escribir el taxista en el pedido
-      if (est === 'asignado' && !tx) { alert('Escribe el taxista o unidad antes de asignar.'); ti.focus(); return; }
-      if (guardaTx && !c.listo) { alert('Todavía se está cargando la lista de taxistas. Espera unos segundos y vuelve a intentar, para guardar el nombre exacto de su ficha.'); return; }
-      if (guardaTx && c.varios.length) { alert('Hay ' + c.varios.length + ' taxistas con ese número de taxi:\n\n' + c.varios.map(x => x.nombre + (x.unidad ? ' · Taxi ' + x.unidad : '')).join('\n') + '\n\nEscribe el nombre del taxista.'); ti.focus(); return; }
-      if (guardaTx && c.hay && !c.registrado && !confirm('"' + tx + '" no está registrado con app.\n\nNo verá el viaje en su app y el cliente no recibirá número de taxi ni placas.\n\n¿Asignar de todos modos?')) { ti.focus(); return; }
+      if (est === 'asignado' && !tx) { dlg.avisar('Elige un taxista libre o escribe el taxista o unidad antes de asignar.'); return; }
+      if (guardaTx && !c.listo) { dlg.avisar('Todavía se está cargando la lista de taxistas. Espera unos segundos y vuelve a intentar, para guardar el nombre exacto de su ficha.'); return; }
+      if (guardaTx && c.varios.length) { dlg.avisar('Hay ' + c.varios.length + ' taxistas con ese número de taxi:\n\n' + c.varios.map(x => x.nombre + (x.unidad ? ' · Taxi ' + x.unidad : '')).join('\n') + '\n\nEscribe el nombre del taxista.'); ti.focus(); return; }
+      if (guardaTx && c.hay && !c.registrado && !await dlg.confirmar('"' + tx + '" no está registrado con app.\n\nNo verá el viaje en su app y el cliente no recibirá número de taxi ni placas.\n\n¿Asignar de todos modos?', { si: 'Asignar', no: 'Regresar' })) { ti.focus(); return; }
       let monto = {};
       if (est === 'terminado') {
-        const v = prompt('¿Cuánto se cobró? (pesos)', p.tarifa ? String(p.tarifa) : '');
+        const v = await dlg.pedir('¿Cuánto se cobró? (pesos)\nSi fue la tarifa estimada, solo toca Terminar.', { valor: p.tarifa ? String(p.tarifa) : '', tipo: 'number', placeholder: 'Ej. 45', si: 'Terminar viaje', no: 'Regresar',
+          validar: x => { if (!String(x).trim()) return ''; const n = Number(x); return isFinite(n) && n >= 0 && n <= 5000 ? '' : 'Escribe solo el número, por ejemplo 45.'; } });
         if (v === null) return;
-        const n = Math.round(parseFloat(String(v).replace(/[^\d.]/g, '')));
-        if (v.trim() && (!isFinite(n) || n < 0 || n > 5000)) { alert('Escribe solo el número, por ejemplo 45.'); return; }
-        if (v.trim()) monto = { cobrado: n };
+        if (String(v).trim()) monto = { cobrado: Math.round(Number(v)) };
       }
       cambiar(p, est, { ...(guardaTx ? { taxista: tx, ...extraTaxi(tx) } : {}), ...monto });   // el taxista escrito y el monto se guardan junto con el estado
-    }; ac.appendChild(b); };
+    }; ac.appendChild(b); return b; };
     if (['pendiente', 'asignado', 'encamino', 'llego'].includes(p.estado) && norm(p.taxista)) {
       // Un solo botón "Mensajes" que abre las dos opciones: al taxista (WhatsApp) y al cliente (copiar).
       const llego = p.estado === 'llego';
-      const m = document.createElement('button'); m.className = 'btn ' + (llego ? 'p' : 'v'); m.textContent = llego ? '📲 Mensajes · ya llegó ▾' : '📲 Mensajes ▾';
+      const m = document.createElement('button'); m.className = 'btn ' + (llego ? 'p' : 'v'); m.textContent = llego ? 'Mensajes · ya llegó ▾' : 'Mensajes ▾';
       const menu = document.createElement('div'); menu.className = 'menu-msg'; menu.hidden = !abiertos.has(p.id);
       m.onclick = () => { menu.hidden = !menu.hidden; if (menu.hidden) abiertos.delete(p.id); else abiertos.add(p.id); };
-      const w = document.createElement('button'); w.className = 'btn'; w.textContent = '🚕 Mandar viaje al taxista (WhatsApp)';
-      w.onclick = () => {
-        if (!telDe(p.taxista) && !pedirTel(p.taxista)) return;
+      const w = document.createElement('button'); w.className = 'btn borde'; w.textContent = 'Mandar viaje al taxista (WhatsApp)';
+      w.onclick = async () => {
+        // Sin número: se pide primero y luego se vuelve a tocar (el navegador bloquea abrir WhatsApp después de una ventana).
+        if (!telDe(p.taxista)) { if (await pedirTel(p.taxista) && telDe(p.taxista)) w.textContent = 'Número guardado: toca para abrir WhatsApp'; return; }
         const t = telDe(p.taxista); if (!t) return;
         window.open('https://wa.me/' + t + '?text=' + encodeURIComponent(textoViaje(p)), '_blank', 'noopener');
       };
       menu.appendChild(w);
       if (p.estado !== 'pendiente') {
-        const rotulo = llego ? '📋 Copiar aviso al cliente: ya llegó' : '📋 Copiar mensaje al cliente (taxi y placas)';
-        const cp = document.createElement('button'); cp.className = 'btn'; cp.textContent = rotulo;
-        cp.onclick = async () => { const ok = await copiarTexto(llego ? textoLlegada(p) : textoCliente(p)); cp.textContent = ok ? '✅ Copiado: pégalo en el chat del cliente' : 'No se pudo copiar'; setTimeout(() => { cp.textContent = rotulo; }, 2500); };
+        const rotulo = llego ? 'Copiar aviso al cliente: ya llegó' : 'Copiar mensaje al cliente (taxi y placas)';
+        const cp = document.createElement('button'); cp.className = 'btn borde'; cp.textContent = rotulo;
+        cp.onclick = async () => { const ok = await copiarTexto(llego ? textoLlegada(p) : textoCliente(p)); cp.textContent = ok ? 'Copiado: pégalo en el chat del cliente' : 'No se pudo copiar'; setTimeout(() => { cp.textContent = rotulo; }, 2500); };
         menu.appendChild(cp);
       }
       ac.appendChild(m); ac.appendChild(menu);
     }
-    if (p.estado === 'pendiente') btn('Asignar', 'p', 'asignado');
+    if (p.estado === 'pendiente') {
+      const asignar = btn('Asignar', 'p', 'asignado');
+      // Asignar con un toque: un botón por cada taxista libre (el más cercano primero si se conoce su ubicación).
+      const ch = document.createElement('div'); ch.className = 'chips'; ch.dataset.pedido = p.id;
+      ch._elegir = n => { ti.value = n; avisoTaxista(n, av); asignar.click(); };
+      ac.insertBefore(ch, ti);
+    }
     if (p.estado === 'asignado') btn('En camino', 'p', 'encamino');
-    if (p.estado === 'asignado' || p.estado === 'encamino') btn('📍 Ya llegó', 'p', 'llego');
+    if (p.estado === 'asignado' || p.estado === 'encamino') btn('Ya llegó', 'p', 'llego');
     if (['asignado', 'encamino', 'llego'].includes(p.estado)) btn('Terminar', 'v', 'terminado');
     if (['pendiente', 'asignado', 'encamino', 'llego'].includes(p.estado)) btn('Cancelar', 'r', 'cancelado');
     c.appendChild(ac); cont.appendChild(c);
   });
+  pintarChips();
   actualizarEspera();
 }
+// Botones de taxistas libres en cada pedido pendiente. Se repintan solos cuando cambia la ubicación de los taxis,
+// sin redibujar la lista (así no se borra lo que la central esté escribiendo).
+let libresAhora = [];
+function pintarChips() {
+  const ubic = window.__ubicLibres || {};
+  document.querySelectorAll('#lista .chips[data-pedido]').forEach(ch => {
+    const p = pedidos.find(x => x.id === ch.dataset.pedido); if (!p) return;
+    const conPos = typeof p.recogidaLat === 'number' && typeof p.recogidaLon === 'number';
+    const lista = libresAhora.map(n => { const u = ubic[norm(n)]; return { n, km: conPos && u ? kmEntre(p.recogidaLat, p.recogidaLon, u.lat, u.lon) : null }; })
+      .sort((a, b) => (a.km === null) - (b.km === null) || (a.km || 0) - (b.km || 0) || a.n.localeCompare(b.n, 'es'));
+    ch.innerHTML = '';
+    if (!lista.length) { const s = document.createElement('small'); s.textContent = 'No hay taxistas libres en este momento. Escribe uno abajo.'; ch.appendChild(s); return; }
+    const s = document.createElement('small'); s.textContent = 'Toca un taxista libre para asignarlo:'; ch.appendChild(s);
+    lista.slice(0, 8).forEach(({ n, km }) => {
+      const d = ficha(n), b = document.createElement('button'); b.type = 'button'; b.className = 'chip';
+      b.textContent = n; const e = document.createElement('span');
+      e.textContent = [d && d.unidad ? ' · Taxi ' + d.unidad : '', km !== null ? ' · ' + (km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(1) + ' km') : ''].join('');
+      if (e.textContent) b.appendChild(e);
+      b.onclick = () => ch._elegir && ch._elegir(n);
+      ch.appendChild(b);
+    });
+  });
+}
+const kmEntre = (la1, lo1, la2, lo2) => { const R = 6371, r = Math.PI / 180, dLa = (la2 - la1) * r, dLo = (lo2 - lo1) * r;
+  const x = Math.sin(dLa / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+window.addEventListener('taxi-ubics', () => { try { pintarChips(); } catch (e) {} });
 </script>
 <script type="module">
 // App del taxista: la central registra taxistas/{correo} = {nombre, unidad, activo, estado}. Independiente del script principal.
 import { fb } from './firebase-lib.js';
 const $ = id => document.getElementById(id);
-const ICONO = { libre: '🟢 libre', ocupado: '🔴 ocupado', fuera: '⚪ fuera de turno' };
+const ICONO = { libre: 'libre', ocupado: 'ocupado', fuera: 'fuera de turno' };
 fb().then(f => {
   if (!f) return;
   const { collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot } = f.fs;
-  window.__taxiActualizar = (id, datos) => updateDoc(doc(f.db, 'taxistas', id), datos).catch(er => alert('No se pudo guardar: ' + er.message + ' (¿publicaste las reglas nuevas?)'));
+  window.__taxiActualizar = (id, datos) => updateDoc(doc(f.db, 'taxistas', id), datos).catch(er => dlg.avisar('No se pudo guardar: ' + er.message + ' (¿publicaste las reglas nuevas?)'));
   let baja = null;
   f.au.onAuthStateChanged(f.auth, u => {
     if (baja) { baja(); baja = null; }
@@ -590,15 +704,15 @@ fb().then(f => {
     const cont = $('regLista'); cont.innerHTML = ''; $('regErr').textContent = '';
     $('regRes').textContent = docs.length ? '· ' + docs.length + ' registrados' : '';
     docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es')).forEach(t => {
-      const c = document.createElement('div'); c.className = 'taxi' + (t.activo ? (t.estado === 'libre' ? '' : ' ' + (t.estado || 'fuera')) : ' fuera'); c.style.margin = '6px 0';
+      const c = document.createElement('div'); c.className = 'taxi' + (t.activo ? (t.estado === 'libre' ? '' : ' ' + (t.estado || 'fuera')) : ' pausado'); c.style.margin = '6px 0';
       const n = document.createElement('span'); n.textContent = t.nombre + (t.unidad || t.placas ? ' (Taxi ' + (t.unidad || '—') + (t.placas ? ' · ' + t.placas : ' · sin placas') + ')' : '');
       const e = document.createElement('span'); e.className = 'est'; e.textContent = t.id + ' · ' + (t.activo ? (ICONO[t.estado] || t.estado) : 'pausado');
       const a = document.createElement('button'); a.title = t.activo ? 'Pausar acceso' : 'Activar acceso'; a.textContent = t.activo ? '⏸️' : '▶️';
-      a.onclick = () => updateDoc(doc(f.db, 'taxistas', t.id), { activo: !t.activo }).catch(er => alert('No se pudo cambiar: ' + er.message));
+      a.onclick = () => updateDoc(doc(f.db, 'taxistas', t.id), { activo: !t.activo }).catch(er => dlg.avisar('No se pudo cambiar: ' + er.message));
       const x = document.createElement('button'); x.title = 'Quitar registro'; x.textContent = '✕';
-      x.onclick = () => { if (confirm('¿Quitar el acceso de ' + t.nombre + '?')) deleteDoc(doc(f.db, 'taxistas', t.id)).catch(er => alert('No se pudo quitar: ' + er.message)); };
+      x.onclick = async () => { if (await dlg.confirmar('¿Quitar el acceso a la app de ' + t.nombre + '?', { si: 'Quitar acceso', peligro: true })) deleteDoc(doc(f.db, 'taxistas', t.id)).catch(er => dlg.avisar('No se pudo quitar: ' + er.message)); };
       const ed = document.createElement('button'); ed.title = 'Editar datos'; ed.textContent = '✏️';
-      ed.onclick = () => { $('regCorreo').value = t.id; $('regNombre').value = t.nombre || ''; $('regUnidad').value = t.unidad || ''; $('regPlacas').value = t.placas || ''; $('regNombre').focus(); };
+      ed.onclick = () => { $('regTaxistas').open = true; $('regCorreo').value = t.id; $('regNombre').value = t.nombre || ''; $('regUnidad').value = t.unidad || ''; $('regPlacas').value = t.placas || ''; $('regNombre').focus(); };
       c.append(n, e, ed, a, x); cont.appendChild(c);
     });
   }
@@ -616,7 +730,10 @@ fb().then(f => {
   $('regForm').onsubmit = async ev => {
     ev.preventDefault(); $('regErr').textContent = '';
     const correo = $('regCorreo').value.trim().toLowerCase(), nombre = $('regNombre').value.trim().slice(0, 60), unidad = $('regUnidad').value.trim().slice(0, 30), placas = $('regPlacas').value.trim().toUpperCase().slice(0, 15);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo) || !nombre) { $('regErr').textContent = 'Escribe un correo válido y el nombre.'; return; }
+    if (!nombre) { $('regErr').textContent = 'Escribe el nombre del taxista.'; return; }
+    // Sin correo: taxista sin app, guardado solo en este celular (como la lista de antes).
+    if (!correo) { if (window.__agregarLocal) window.__agregarLocal(nombre); $('regForm').reset(); $('regErr').textContent = nombre + ' se agregó sin app (solo en este celular). Para que use la app, escribe su correo de Google.'; return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) { $('regErr').textContent = 'El correo no es válido.'; return; }
     // Dos taxistas con el mismo nombre no se pueden distinguir: verían los mismos viajes.
     const otro = (window.__taxiDatos || {})[nombre.toLowerCase()];
     if (otro && otro.id !== correo) { $('regErr').textContent = 'Ya hay un taxista con el nombre "' + nombre + '" (' + otro.id + '). Usa un nombre distinto (por ejemplo "Juan 190"): los viajes se reparten por el nombre exacto.'; return; }
@@ -657,6 +774,9 @@ function pintar() {
   const conViaje = new Set(peds.map(p => (p.taxista || '').trim().toLowerCase()).filter(Boolean));
   us.forEach(u => { if (u.estado === 'libre' && conViaje.has(u.nombre.trim().toLowerCase())) u.estado = 'ocupado'; });
   const libres = us.filter(u => u.estado === 'libre');
+  // Para los botones de "asignar con un toque" del panel principal: ubicación de cada taxista libre.
+  const ub = {}; libres.forEach(u => { ub[u.nombre.trim().toLowerCase()] = { lat: u.lat, lon: u.lon }; });
+  window.__ubicLibres = ub; window.dispatchEvent(new Event('taxi-ubics'));
   $('mapaRes').textContent = us.length ? `· ${libres.length} libres de ${us.length} en línea` : '';
   // Sugerencia: taxista libre más cercano para cada pedido pendiente.
   const cont = $('cercanos'); cont.innerHTML = '';
@@ -664,12 +784,12 @@ function pintar() {
     const fila = document.createElement('div'); fila.className = 'cerca';
     const t = document.createElement('span');
     const ord = libres.map(u => ({ u, d: km({ lat: p.recogidaLat, lon: p.recogidaLon }, u) })).sort((a, b) => a.d - b.d)[0];
-    t.textContent = '📍 ' + (p.nombre || 'Cliente') + ' · ' + (p.recogida || '').slice(0, 40) + (ord ? ' → 🚕 ' + ord.u.nombre + ' a ' + ord.d.toFixed(1) + ' km' : ' → sin taxistas libres en línea');
+    t.textContent = (p.nombre || 'Cliente') + ' · ' + (p.recogida || '').slice(0, 40) + (ord ? ' → ' + ord.u.nombre + ' a ' + ord.d.toFixed(1) + ' km' : ' → sin taxistas libres en línea');
     fila.appendChild(t);
     if (ord && f) {
       const b = document.createElement('button'); b.className = 'btn p'; b.textContent = 'Asignar a ' + ord.u.nombre;
       // Se guardan taxi y placas igual que al asignar a mano: el cliente los recibe en su app.
-      b.onclick = async () => { b.disabled = true; try { await f.fs.updateDoc(f.fs.doc(f.db, 'pedidos', p.id), { taxista: ord.u.nombre, unidad: ord.u.unidad, placas: ord.u.placas, estado: 'asignado' }); } catch (e) { b.disabled = false; alert('No se pudo asignar: ' + e.message); } };
+      b.onclick = async () => { b.disabled = true; try { await f.fs.updateDoc(f.fs.doc(f.db, 'pedidos', p.id), { taxista: ord.u.nombre, unidad: ord.u.unidad, placas: ord.u.placas, estado: 'asignado' }); } catch (e) { b.disabled = false; dlg.avisar('No se pudo asignar: ' + e.message); } };
       fila.appendChild(b);
     }
     cont.appendChild(fila);
@@ -678,11 +798,11 @@ function pintar() {
   if (!mapa) { mapa = L.map('mapaT', { zoomControl: true }).setView([19.5617, -97.2425], 13); capa = L.layerGroup().addTo(mapa);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mapa); }
   capa.clearLayers(); const pts = [];
-  const color = { libre: '#34C759', ocupado: '#FF453A', sinsenal: '#8E8E93', fuera: '#8E8E93' };
+  const color = { libre: '#1E8E47', ocupado: '#D7261E', sinsenal: '#8E8E93', fuera: '#8E8E93' };
   us.forEach(u => { pts.push([u.lat, u.lon]); L.circleMarker([u.lat, u.lon], { radius: 10, color: '#fff', weight: 2, fillColor: color[u.estado] || '#8E8E93', fillOpacity: 1 })
     .bindTooltip(u.nombre + ' · ' + hace(u.edad), { permanent: true, direction: 'top', offset: [0, -8] }).addTo(capa); });
   peds.forEach(p => { if (!num(p.recogidaLat) || !num(p.recogidaLon)) return; pts.push([p.recogidaLat, p.recogidaLon]);
-    L.circleMarker([p.recogidaLat, p.recogidaLon], { radius: 7, color: '#000', weight: 1, fillColor: p.estado === 'pendiente' ? '#FFD60A' : '#0A84FF', fillOpacity: .95 })
+    L.circleMarker([p.recogidaLat, p.recogidaLon], { radius: 7, color: '#000', weight: 1, fillColor: p.estado === 'pendiente' ? '#F0B400' : '#1A73E8', fillOpacity: .95 })
       .bindTooltip((p.nombre || 'Cliente') + ' · ' + (p.estado === 'pendiente' ? 'pendiente' : p.taxista || 'asignado')).addTo(capa); });
   if (!ajustado && pts.length) { mapa.fitBounds(pts, { padding: [30, 30], maxZoom: 16 }); ajustado = true; }
 }
