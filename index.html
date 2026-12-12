@@ -206,13 +206,13 @@ button{font:inherit;color:inherit}
   overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 16px}
 @media (min-width:700px){.hoja{left:16px;right:auto;bottom:16px;width:420px;border-radius:26px}}
 /* Asa del panel: 30 px de alto para que se pueda agarrar con el dedo. */
-.asa{display:flex;justify-content:center;align-items:center;min-height:30px;cursor:pointer;touch-action:none;position:sticky;top:0;background:var(--card);z-index:3;margin:0 -16px;padding:0 16px}
+.asa{display:flex;justify-content:center;align-items:center;min-height:24px;cursor:pointer;touch-action:none;position:sticky;top:0;background:var(--card);z-index:3;margin:0 -16px;padding:0 16px}
 .asa span{width:40px;height:5px;border-radius:3px;background:#D1D1D6}
-.pie{position:sticky;bottom:0;background:var(--card);padding:10px 0 calc(12px + env(safe-area-inset-bottom,0px));z-index:3}
+.pie{position:sticky;bottom:0;background:var(--card);padding:8px 0 calc(6px + env(safe-area-inset-bottom,0px));z-index:3}
 
 /* Vista principal */
 .ruta{background:var(--campo);border-radius:18px;overflow:hidden;position:relative}
-.fila{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:6px 14px;border:none;background:none;text-align:left;cursor:pointer}
+.fila{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:4px 14px;border:none;background:none;text-align:left;cursor:pointer}
 .fila+.fila{border-top:1px solid var(--borde)}
 .fila:active{background:rgba(0,0,0,.04)}
 .fila-txt{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -223,11 +223,11 @@ button{font:inherit;color:inherit}
 .ico-d{width:12px;height:12px;background:var(--marca);border-radius:3px;flex:0 0 auto;box-shadow:0 0 0 4px rgba(215,38,30,.15)}
 .fila .lupa{color:var(--txt2);display:flex}
 .fila .lupa svg{width:20px;height:20px}
-.seguro{display:flex;align-items:center;gap:8px;margin-top:10px;padding:9px 12px;border-radius:14px;background:#EAF6EE;color:#155C30;font-size:.82rem;line-height:1.25}
+.seguro{display:none;align-items:center;gap:8px;margin-top:10px;padding:9px 12px;border-radius:14px;background:#EAF6EE;color:#155C30;font-size:.82rem;line-height:1.25}
 .seguro svg{width:18px;height:18px;flex:0 0 auto}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 2px;scrollbar-width:none}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:8px 0 0;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:0 0 auto;background:#fff;border:1px solid var(--borde);border-radius:22px;padding:0 15px;min-height:44px;font-size:.9rem;font-weight:500;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.chip{flex:0 0 auto;background:#fff;border:1px solid var(--borde);border-radius:22px;padding:0 14px;min-height:40px;font-size:.88rem;font-weight:500;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.05)}
 .chip:active{background:var(--campo)}
 .chip.reciente{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip.activo{background:var(--marca);border-color:var(--marca);color:#fff}
@@ -236,7 +236,7 @@ button{font:inherit;color:inherit}
 /* Nombre: a la vista antes de pedir si no está guardado (antes salía un aviso tipo error). */
 #campoNombre{display:none}
 .hoja.pide-nombre #campoNombre,.hoja.expandida #campoNombre{display:flex}
-.btn-mas{display:none;align-items:center;gap:6px;width:100%;min-height:40px;margin-top:2px;padding:0 2px;border:none;background:none;color:var(--txt2);font-size:.85rem;font-weight:600;cursor:pointer}
+.btn-mas{display:none;align-items:center;gap:6px;width:100%;min-height:36px;margin-top:0;padding:0 2px;border:none;background:none;color:var(--txt2);font-size:.85rem;font-weight:600;cursor:pointer}
 .btn-mas svg{width:16px;height:16px}
 .hoja.con-origen:not(.expandida) .btn-mas{display:flex}
 .ico{width:18px;height:18px;flex:0 0 auto}
@@ -245,6 +245,7 @@ button{font:inherit;color:inherit}
 .extra{display:none;padding-top:6px}
 .hoja.expandida .extra{display:block}
 .hoja.expandida .chips{display:flex!important}
+.hoja.expandida .seguro{display:flex}
 .hoja.expandida .resumen{display:none!important}
 .tarifa{background:linear-gradient(135deg,#FFF5F4,#FFFFFF);border:1px solid #F6D5D2;border-radius:18px;padding:14px 16px;margin-top:8px}
 .tarifa-fila{display:flex;justify-content:space-between;align-items:baseline}
@@ -274,14 +275,14 @@ button{font:inherit;color:inherit}
 .creditos{font-size:.7rem;color:var(--txt2);text-align:center;margin:10px 0 4px}
 /* El enlace al aviso de privacidad medía 14 px de alto: con este relleno se puede tocar. */
 .creditos a{display:inline-block;padding:7px 6px;text-decoration:underline}
-.btn-principal{width:100%;min-height:56px;border:none;border-radius:18px;font-size:1.08rem;font-weight:750;letter-spacing:-.01em;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;
+.btn-principal{width:100%;min-height:54px;border:none;border-radius:18px;font-size:1.08rem;font-weight:750;letter-spacing:-.01em;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;
   background:var(--marca);color:#fff;box-shadow:0 8px 20px rgba(215,38,30,.30);transition:transform .1s ease,background .15s}
 .btn-principal:active{transform:scale(.98);background:var(--marca-osc)}
 /* Pedir taxi: rojo de la marca con el logo de WhatsApp (blanco sobre rojo: contraste 5:1). */
 .btn-principal.wa{background:var(--marca);color:#fff;box-shadow:0 8px 20px rgba(215,38,30,.35)}
 .btn-principal.wa:active{background:var(--marca-osc)}
 /* Debajo del botón rojo: elegir destino es opcional (el destino se le dice al taxista). */
-.btn-destino{display:block;width:100%;min-height:44px;margin-top:4px;border:none;background:none;color:var(--txt);font-size:.92rem;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.btn-destino{display:none!important;width:100%;min-height:44px;margin-top:4px;border:none;background:none;color:var(--txt);font-size:.92rem;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 /* Aviso de Taxi YA para clientes que ya pidieron antes. */
 .ya-banner{display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--marca-suave);color:var(--txt);text-decoration:none;border:1px solid #F6D5D2}
 .ya-banner .ya-ico{width:34px;height:34px;border-radius:50%;background:var(--marca);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.05rem;flex:0 0 auto}
@@ -321,7 +322,7 @@ button{font:inherit;color:inherit}
   <div class="pin-cuerpo"><div class="pin-cabeza"><i></i></div><div class="pin-palo"></div></div>
 </div>
 
-<div class="marca" id="marca"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#fff"><path d="M9 3h6l.6 2H17a2 2 0 0 1 1.9 1.4L20.4 11H21a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-1v1.5a1.5 1.5 0 0 1-3 0V18H7v1.5a1.5 1.5 0 0 1-3 0V18H3a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1h.6L5.1 6.4A2 2 0 0 1 7 5h1.4zM7.3 7l-1.3 4h12l-1.3-4zM6.5 13a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm11 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></span><span>Taxi Seguro Perote<small>Servicio 24 horas</small></span></div>
+<div class="marca" id="marca"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#fff"><path d="M9 3h6l.6 2H17a2 2 0 0 1 1.9 1.4L20.4 11H21a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-1v1.5a1.5 1.5 0 0 1-3 0V18H7v1.5a1.5 1.5 0 0 1-3 0V18H3a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1h.6L5.1 6.4A2 2 0 0 1 7 5h1.4zM7.3 7l-1.3 4h12l-1.3-4zM6.5 13a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm11 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></span><span>Taxi Seguro Perote<small>24 horas · Taxi seguro monitoreado</small></span></div>
 <button type="button" class="btn-redondo atras" id="btnAtras" aria-label="Regresar" hidden>
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 5l-7 7 7 7"/></svg>
 </button>
