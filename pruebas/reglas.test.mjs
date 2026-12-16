@@ -584,3 +584,42 @@ describe('colecciones que no existen en las reglas', () => {
     }
   });
 });
+
+/* ===================================================================== */
+describe('resumen/hoy · números públicos para el widget', () => {
+  const resumen = (extra = {}) => ({ fecha: '2026-12-16', viajes: 12, espera: 2, enCurso: 3, libres: 4, actualizado: serverTimestamp(), ...extra });
+
+  it('la central lo publica y lo actualiza', async () => {
+    await assertSucceeds(setDoc(doc(central, 'resumen', 'hoy'), resumen()));
+    await assertSucceeds(setDoc(doc(central, 'resumen', 'hoy'), resumen({ viajes: 13 })));
+  });
+
+  it('cualquiera lo lee por su ruta, pero nadie puede listar', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), 'resumen', 'hoy'), { fecha: '2026-12-16', viajes: 1, espera: 0, enCurso: 0, libres: 1, actualizado: Timestamp.now() }); });
+    for (const db of [anon, noreg, t1]) {
+      await assertSucceeds(getDoc(doc(db, 'resumen', 'hoy')));
+      await assertFails(getDocs(collection(db, 'resumen')));
+    }
+    await assertFails(getDocs(collection(central, 'resumen')));
+  });
+
+  it('nadie más puede escribirlo ni borrarlo', async () => {
+    for (const db of [anon, noreg, t1, pausado, centralSinVerificar]) {
+      await assertFails(setDoc(doc(db, 'resumen', 'hoy'), resumen()));
+    }
+    await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), 'resumen', 'hoy'), { fecha: '2026-12-16', viajes: 1, espera: 0, enCurso: 0, libres: 1, actualizado: Timestamp.now() }); });
+    await assertFails(deleteDoc(doc(central, 'resumen', 'hoy')));
+    await assertFails(deleteDoc(doc(anon, 'resumen', 'hoy')));
+  });
+
+  it('solo el documento "hoy", solo esos 5 campos y con límites', async () => {
+    await assertFails(setDoc(doc(central, 'resumen', 'otro'), resumen()));
+    await assertFails(getDoc(doc(anon, 'resumen', 'otro')));
+    await assertFails(setDoc(doc(central, 'resumen', 'hoy'), resumen({ nombre: 'María' })));          // dato personal
+    await assertFails(setDoc(doc(central, 'resumen', 'hoy'), resumen({ viajes: -1 })));
+    await assertFails(setDoc(doc(central, 'resumen', 'hoy'), resumen({ espera: 1000 })));
+    await assertFails(setDoc(doc(central, 'resumen', 'hoy'), resumen({ libres: 1.5 })));
+    await assertFails(setDoc(doc(central, 'resumen', 'hoy'), resumen({ fecha: 'hoy' })));
+    await assertFails(setDoc(doc(central, 'resumen', 'hoy'), resumen({ actualizado: Timestamp.fromDate(new Date('2020-01-01')) })));
+  });
+});

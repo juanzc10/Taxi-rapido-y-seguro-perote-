@@ -111,6 +111,23 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Resumen público del día para el widget del celular: SOLO números, sin nombres, direcciones ni teléfonos.
+    // La central lo publica en resumen/hoy; cualquiera puede leer ese documento por su ruta, pero no se puede listar.
+    function resumenValido(d) {
+      return d.keys().hasOnly(['fecha', 'viajes', 'espera', 'enCurso', 'libres', 'actualizado'])
+        && d.fecha is string && d.fecha.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.viajes is int && d.viajes >= 0 && d.viajes <= 999
+        && d.espera is int && d.espera >= 0 && d.espera <= 999
+        && d.enCurso is int && d.enCurso >= 0 && d.enCurso <= 999
+        && d.libres is int && d.libres >= 0 && d.libres <= 999
+        && d.actualizado == request.time;
+    }
+    match /resumen/{id} {
+      allow get: if id == 'hoy';
+      allow create, update: if esCentral() && id == 'hoy' && resumenValido(request.resource.data);
+      allow delete: if false;
+    }
+
     // Ubicación en vivo: solo mientras el taxista está en turno (estado libre/ocupado). La lee solo la central.
     match /ubicaciones/{correo} {
       allow read: if esCentral();

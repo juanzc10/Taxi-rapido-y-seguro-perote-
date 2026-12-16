@@ -562,7 +562,34 @@ function pintar() {
     if (ti) { ti.value = escribiendo.valor; ti.focus(); try { ti.setSelectionRange(escribiendo.ini, escribiendo.fin); } catch (e) {}
       if (ti.oninput) ti.oninput(); }   // el aviso debe corresponder a lo que quedó escrito, no al taxista ya guardado
   }
+  publicarResumen();
 }
+// Resumen público para el widget del celular: solo 4 números (viajes de hoy, en espera, en curso, libres).
+// Nunca lleva nombres, direcciones ni teléfonos. Se guarda en resumen/hoy solo si cambió, o cada 5 min como señal de que la central está abierta.
+let resumenPrev = '', resumenT = 0, resumenEsp = null;
+const diaMx = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(d);
+function publicarResumen() {
+  if (!f || !f.auth.currentUser) return;
+  const fecha = diaMx(new Date()), tope = n => Math.min(999, n);
+  const r = {
+    fecha,
+    viajes: tope(pedidos.filter(p => p.estado === 'terminado' && p.creado && p.creado.toDate && diaMx(p.creado.toDate()) === fecha).length),
+    espera: tope(pedidos.filter(p => p.estado === 'pendiente').length),
+    enCurso: tope(pedidos.filter(p => ['asignado', 'encamino', 'llego'].includes(p.estado)).length),
+    libres: tope(libresAhora.length)
+  };
+  const firma = JSON.stringify(r);
+  if (firma === resumenPrev && Date.now() - resumenT < 300000) return;
+  clearTimeout(resumenEsp);
+  resumenEsp = setTimeout(async () => {   // junta varios cambios seguidos en una sola escritura
+    try {
+      const { doc, setDoc, serverTimestamp } = f.fs;
+      await setDoc(doc(f.db, 'resumen', 'hoy'), { ...r, actualizado: serverTimestamp() });
+      resumenPrev = firma; resumenT = Date.now();
+    } catch (e) { console.warn('No se pudo publicar el resumen del widget:', e.message); }
+  }, 2000);
+}
+setInterval(publicarResumen, 60000);
 function pintarLista() {
   window.__pedidos = pedidos; window.dispatchEvent(new CustomEvent('pedidos-central'));
   pintarFlota();
