@@ -201,6 +201,9 @@ button{font:inherit;color:inherit}
 .campo{display:flex;align-items:center;gap:10px;background:var(--campo);border:1px solid transparent;border-radius:12px;padding:0 12px;min-height:50px;margin-top:8px}
 .campo:focus-within{border-color:var(--azul)}
 .campo.falta{border-color:#FF453A}
+.llamar-central{display:flex;align-items:center;justify-content:center;gap:7px;margin:9px 0 2px;padding:10px;border:1px solid #2E2E34;border-radius:12px;background:#1E1E22;color:#F2F2F7;font-weight:700;font-size:.92rem;text-decoration:none}
+.llamar-central:active{background:#26262B}
+.segLlamar{display:inline-block;margin-top:8px;color:#fff;font-weight:700;text-decoration:underline}
 .campo input{flex:1;min-width:0;border:none;background:transparent;color:var(--txt);font-size:1rem;outline:none;padding:13px 0}
 .campo input::placeholder{color:var(--txt2)}
 .pago{display:flex;gap:6px;margin-top:10px}
@@ -279,6 +282,7 @@ button{font:inherit;color:inherit}
       </button>
     </div>
     <div class="seguro">🛡️ <span><b>Taxi seguro</b> · unidades monitoreadas por la central</span></div>
+    <a class="llamar-central" href="tel:+522821037516">📞 ¿Se te complica? Llama a la central</a>
     <div class="chips" id="chips"></div>
     <div class="resumen" id="resumen"></div>
 
@@ -1002,6 +1006,8 @@ function pedir() {
   if (enviando) return;
   const o = puntos.origen, d = puntos.destino;
   if (!o) { mostrarMensaje('Primero marca dónde te recogemos.', 'info'); entrarPin('origen'); return; }
+  // Evita pedidos duplicados: si ya hay un viaje en curso (p. ej. el cliente volvió de WhatsApp y toca "Pedir" otra vez).
+  if (window.pedidoEnCurso && !confirm('Ya tienes un pedido de taxi en curso (aparece arriba). ¿Quieres pedir otro de todas formas?')) return;
   // Mismos límites que los campos (y que firestore.rules); lo guardado en el celular no respeta maxlength.
   const nombre = $('nombre').value.trim().slice(0, 60), ref = $('referencia').value.trim().slice(0, 120);
   if (!nombre) {
@@ -1009,6 +1015,16 @@ function pedir() {
     $('hoja').classList.add('expandida');
     $('nombre').parentElement.classList.add('falta');
     $('nombre').focus();
+    return;
+  }
+  // Si la recogida es solo un punto en el mapa (sin dirección), pide una referencia para que el taxi lo encuentre.
+  const recSinNombre = /^(Mi ubicación|Punto de recogida)\b/.test(o.nombre) || /^-?\d+\.\d+\s*,/.test(o.nombre);
+  if (recSinNombre && !ref && !pedir._refAvisada) {
+    pedir._refAvisada = true;
+    mostrarMensaje('📍 Tu recogida es solo un punto en el mapa. Escribe una referencia para que el taxi te encuentre (o toca Pedir otra vez para enviarlo así).');
+    $('hoja').classList.add('expandida');
+    $('referencia').parentElement.classList.add('falta');
+    $('referencia').focus();
     return;
   }
   try { localStorage.setItem('taxiPeroteDatos', JSON.stringify({ nombre, ref })); } catch (e) {}
@@ -1174,6 +1190,9 @@ function iniciar() {
   $('nombre').addEventListener('input', () => {
     if ($('nombre').value.trim()) { $('nombre').parentElement.classList.remove('falta'); mostrarMensaje(''); }
   });
+  $('referencia').addEventListener('input', () => {
+    if ($('referencia').value.trim()) $('referencia').parentElement.classList.remove('falta');
+  });
   $('btnGps').addEventListener('click', () => { permisoBrujula(); pedirGPS(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && modoPin && document.activeElement !== $('pinInput')) salirPin(); });
   try { const g = JSON.parse(localStorage.getItem('taxiPeroteDatos') || '{}');
@@ -1184,6 +1203,9 @@ function iniciar() {
   window.addEventListener('resize', acomodarPin);
   acomodarPin();
   if (!(window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function')) escucharBrujula();
+  // Si abrió el enlace DENTRO de WhatsApp/Facebook, el GPS casi siempre está bloqueado: avísale de una vez.
+  if (/FBAN|FBAV|Instagram|WhatsApp|Line\//i.test(navigator.userAgent || ''))
+    mostrarMensaje('📍 Abriste desde WhatsApp/Facebook. Para que te ubiquemos, toca ⋮ (arriba) y "Abrir en Chrome/Safari". O marca tu punto tocando el mapa.');
   pedirGPS(true);
   if (new URLSearchParams(location.search).get('ya') === '1') modoTaxiYa();
   if (navigator.onLine === false) mostrarMensaje('Sin internet. Puedes pedir por WhatsApp cuando vuelva la señal.');
@@ -1204,7 +1226,7 @@ window.registrarPedido = registrarPedido;
   let parar = null, idActual = null, token = 0;
   // Deja de seguir el pedido (sin olvidarlo): libera el escucha de Firebase.
   const soltar = () => { token++; idActual = null; if (parar) { try { parar(); } catch (e) {} parar = null; } };
-  const olvidar = () => { soltar(); try { localStorage.removeItem('taxiPedidoActivo'); } catch (e) {} caja.classList.remove('ver'); };
+  const olvidar = () => { soltar(); window.pedidoEnCurso = false; try { localStorage.removeItem('taxiPedidoActivo'); } catch (e) {} caja.classList.remove('ver'); };
   $('segCerrar').addEventListener('click', olvidar);
   const wa = 'https://wa.me/' + NUMERO_WHATSAPP;
   function pintar(p, id) {
@@ -1220,6 +1242,7 @@ window.registrarPedido = registrarPedido;
       cancelado:  [p.canceladoPor === 'cliente' ? '❌ Cancelaste tu pedido' : '❌ Pedido cancelado', 'Si fue un error, vuelve a pedir o escríbenos por <a href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a>.']
     };
     const e = E[p.estado]; if (!e) return;
+    window.pedidoEnCurso = ['pendiente', 'asignado', 'encamino', 'llego'].includes(p.estado);
     caja.className = 'seg ver ' + p.estado;
     $('segTitulo').textContent = e[0];
     const lin = [];
@@ -1260,6 +1283,10 @@ window.registrarPedido = registrarPedido;
       };
       t.appendChild(document.createElement('br')); t.appendChild(b);
     }
+    if (['pendiente', 'asignado', 'encamino', 'llego'].includes(p.estado)) {
+      const ll = document.createElement('a'); ll.href = 'tel:+522821037516'; ll.className = 'segLlamar'; ll.textContent = '📞 Llamar a la central';
+      t.appendChild(document.createElement('br')); t.appendChild(ll);
+    }
   }
   // Lee el pedido guardado en este celular (se descarta solo a las 4 h).
   function leerGuardado() {
@@ -1275,7 +1302,7 @@ window.registrarPedido = registrarPedido;
   // un taxi nuevo: al volver de WhatsApp el navegador suele restaurar la página sin ejecutar otra vez los scripts.
   function arrancar() {
     const g = leerGuardado();
-    if (!g) { if (idActual) { soltar(); caja.classList.remove('ver'); } return; }
+    if (!g) { window.pedidoEnCurso = false; if (idActual) { soltar(); caja.classList.remove('ver'); } return; }
     if (idActual === g.id) return;            // ya lo estamos siguiendo
     soltar();
     idActual = g.id;
