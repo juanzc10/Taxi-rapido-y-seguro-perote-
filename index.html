@@ -266,6 +266,9 @@ button{font:inherit;color:inherit}
 .hoja.expandida .extra{display:block}
 .hoja.expandida .chips{display:flex!important}
 .hoja.expandida .seguro{display:flex}
+.garantia{display:flex;align-items:center;gap:7px;margin-top:8px;color:#155C30;font-size:.82rem;line-height:1.25}
+.garantia svg{width:16px;height:16px;flex:0 0 auto}
+.garantia[hidden],.hoja.expandida .garantia{display:none}
 .hoja.expandida .resumen{display:none!important}
 .tarifa{background:linear-gradient(135deg,#FFF5F4,#FFFFFF);border:1px solid #F6D5D2;border-radius:18px;padding:14px 16px;margin-top:8px}
 .tarifa-fila{display:flex;justify-content:space-between;align-items:baseline}
@@ -374,6 +377,7 @@ button{font:inherit;color:inherit}
     <a class="ya-banner" id="yaBanner" href="ya.html" hidden><span class="ya-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></span><span><b>Pon Taxi YA en tu celular</b><small>La próxima vez pides con un solo toque</small></span><span class="flecha" aria-hidden="true">›</span></a>
     <div class="chips" id="chips"></div>
     <div class="resumen" id="resumen"></div>
+    <div class="garantia" id="garantia" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span>Cuando te asignen taxi, verás su número, placas y conductor.</span></div>
     <div class="campo" id="campoNombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><input id="nombre" type="text" autocomplete="name" placeholder="Tu nombre (para que te ubique el taxista)" maxlength="60" required aria-required="true"></div>
     <div class="campo campo-calle" id="campoCalle" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><input id="calle" type="text" autocomplete="off" placeholder="Tu calle y número (para que te encuentre el taxista)" maxlength="80"></div>
     <button type="button" class="btn-mas" id="btnMas">Referencia, forma de pago y más<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -753,6 +757,11 @@ function pintarFilas() {
                  : estadoGPS === 'lento' ? 'Toca aquí para escribir tu calle' : '¿Dónde te recogemos? Toca aquí';
   to.classList.toggle('vacio', !o);
   $('campoCalle').hidden = !(o && o.sinCalle);
+  // Sin calle encontrada, la referencia también se pide a la vista (no escondida en "más").
+  const refCampo = $('referencia').parentElement, numCampo = $('numero').parentElement;
+  if (o && o.sinCalle) { if (refCampo.previousElementSibling !== $('campoCalle')) $('campoCalle').after(refCampo); }
+  else if (refCampo.previousElementSibling !== numCampo) numCampo.after(refCampo);
+  $('garantia').hidden = !o;
   td.textContent = d ? d.nombre : '¿A dónde vas?';
   td.classList.toggle('vacio', !d);
   document.querySelectorAll('.chip').forEach(ch => ch.classList.toggle('activo', !!d && d.nombre === ch.dataset.nombre));
@@ -797,6 +806,7 @@ const TEXTOS_PIN = {
   destino: { titulo: 'Fija tu destino',            boton: 'Confirmar destino',  placeholder: '¿A dónde vas?' }
 };
 let pinNombre = null, pinElegido = null, pinTimer = null, pinFolio = 0, pinEsDireccion = false, pinSinCalle = false;
+let escritoSinResultado = '';   // lo que el cliente escribió y no se encontró: se manda al taxista como su calle
 function entrarPin(tipo, enPunto) {
   modoPin = tipo;
   const t = TEXTOS_PIN[tipo];
@@ -815,7 +825,7 @@ function entrarPin(tipo, enPunto) {
   // Dónde arranca el pin: el punto actual, o tu ubicación GPS, o tu recogida, o la base.
   const inicio = enPunto || puntos[tipo] || (tipo === 'origen' ? ultimoGPS : (ultimoGPS || puntos.origen)) || puntos.origen || CENTRO;
   pinElegido = puntos[tipo] && !enPunto ? { ...puntos[tipo] } : null;
-  pinSinCalle = false;
+  pinSinCalle = false; escritoSinResultado = '';
   if (mapa) centrar(inicio, Math.max(mapa.getZoom(), tipo === 'origen' ? 17 : 16));
   else { pinNombre = puntos[tipo] ? puntos[tipo].nombre : null; $('pinInput').value = pinNombre || ''; }
 }
@@ -872,6 +882,7 @@ function confirmarPin() {
   const p = { lat: c.lat, lon: c.lon, nombre: nombre + (cercaGPS && !/\(GPS\)$/.test(nombre) ? ' (GPS)' : ''), gps: !!cercaGPS, sinCalle };
   if (pinElegido && distanciaRectaKm(c, pinElegido) < 0.015) { p.lat = pinElegido.lat; p.lon = pinElegido.lon; }
   salirPin();
+  if (tipo === 'origen' && sinCalle && escritoSinResultado && !$('calle').value.trim()) $('calle').value = escritoSinResultado.slice(0, 80);
   fijarPunto(tipo, p);
   if (pendiente) ponerNombre(tipo, p, cercaGPS ? ' (GPS)' : '');
   // Confirmada la recogida se vuelve al panel: ya se puede pedir ahí mismo ("Pedir taxi aquí")
@@ -885,7 +896,7 @@ function configurarBusquedaPin() {
   const input = $('pinInput'), cont = $('sugPin'), vista = $('vistaPin');
   const elegir = item => {
     clearTimeout(tempBusqueda); cont.style.display = 'none';
-    pinElegido = { lat: item.lat, lon: item.lon, nombre: item.nombre }; pinSinCalle = false;
+    pinElegido = { lat: item.lat, lon: item.lon, nombre: item.nombre }; pinSinCalle = false; escritoSinResultado = '';
     input.value = item.nombre; pinEsDireccion = true; pinNombre = item.nombre;
     vista.classList.remove('escribiendo');
     input.blur();
@@ -899,8 +910,12 @@ function configurarBusquedaPin() {
       let r = []; try { r = await buscarPhoton(val); } catch (err) {}
       if (!r.length) r = await buscarNominatim(val);
       if (input.value.trim() !== val) return;
-      pintar(cont, r, r.length ? '' : 'Sin resultados. Prueba otra calle o mueve el mapa.', elegir);
-    } catch (err) { pintar(cont, [], 'No se pudo buscar (¿sin señal?). Mueve el mapa para marcar el punto.', elegir); }
+      if (!r.length) escritoSinResultado = val;
+      pintar(cont, r, r.length ? '' : (modoPin === 'origen' ? 'No encontramos esa dirección. Mueve el mapa a tu punto: lo que escribiste se le manda al taxista.' : 'Sin resultados. Prueba otra calle o mueve el mapa.'), elegir);
+    } catch (err) {
+      escritoSinResultado = val;
+      pintar(cont, [], modoPin === 'origen' ? 'No encontramos esa dirección. Mueve el mapa a tu punto: lo que escribiste se le manda al taxista.' : 'No se pudo buscar (¿sin señal?). Mueve el mapa para marcar el punto.', elegir);
+    }
   };
   input.addEventListener('focus', () => {
     vista.classList.add('escribiendo');
@@ -931,10 +946,12 @@ function configurarBusquedaPin() {
       try {
         const r = await buscarPhoton(val);
         if (input.value.trim() !== val) return;
+        if (!r.length && !locales.length) escritoSinResultado = val;
         pintar(cont, locales.concat(r), r.length || locales.length ? '' : 'Sin resultados. Toca 🔍 para buscar más, o mueve el mapa.', elegir);
       } catch (e) {
         if (e.name === 'AbortError' || input.value.trim() !== val) return;
-        pintar(cont, locales, 'La búsqueda rápida no respondió. Toca 🔍 para buscar, o mueve el mapa.', elegir);
+        if (!locales.length) escritoSinResultado = val;
+        pintar(cont, locales, modoPin === 'origen' && !locales.length ? 'La búsqueda no respondió. Toca 🔍 para intentar de nuevo, o mueve el mapa a tu punto: lo que escribiste se le manda al taxista.' : 'La búsqueda rápida no respondió. Toca 🔍 para buscar, o mueve el mapa.', elegir);
       }
     }, 300);
   });
@@ -1160,7 +1177,7 @@ function mostrarCotizacion(r, calculando) {
   $('detalle').textContent = partes.join(' · ') + (extra.length ? ' — ' + extra.join(' · ') : '');
   const rs = $('resumen'); rs.textContent = '';
   const pr = document.createElement('b'); pr.textContent = `${calculando ? '≈ ' : ''}$${total}`; rs.appendChild(pr);
-  rs.appendChild(document.createTextNode(' MXN · ' + partes.join(' · ') + (t.nocturno && !fija ? ' · tarifa nocturna' : '')));
+  rs.appendChild(document.createTextNode(' MXN aprox. · ' + partes.join(' · ') + (t.nocturno && !fija ? ' · tarifa nocturna' : '')));
   $('resumen').style.display = 'block';
   cotizacion = { total, kmViaje: r.kmViaje, minViaje: r.minViaje, nocturno: t.nocturno && !fija, aproximado: r.aproximado || calculando };
   pintarBoton();
