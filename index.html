@@ -1461,7 +1461,7 @@ window.registrarPedido = registrarPedido;
   }
   const olvidar = () => {
     soltar(); limpiarTaxi(); miniPara = null; confirmar = null; ultimo = null; window.pedidoEnCurso = false;
-    try { localStorage.removeItem('taxiPedidoActivo'); } catch (e) {}
+    try { localStorage.removeItem('taxiPedidoActivo'); localStorage.removeItem(COPIA); } catch (e) {}
     vista(false, false);
   };
   $('segCerrar').addEventListener('click', e => { e.stopPropagation(); olvidar(); });
@@ -1483,6 +1483,27 @@ window.registrarPedido = registrarPedido;
     return l.filter(Boolean).join('\n');
   }
   const el = (tag, cls, txt) => { const x = document.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; };
+  // Copia del último estado del pedido en este celular: al reabrir la app se muestra la tarjeta al instante,
+  // sin esperar a que cargue Firebase (antes se veía unos segundos el formulario vacío y se podía pedir otro taxi).
+  const COPIA = 'taxiPedidoUltimo';
+  let provisional = false;
+  function guardarCopia(id, p) {
+    try {
+      const { taxiLat, taxiLon, taxiActualizado, creado, ...resto } = p;
+      localStorage.setItem(COPIA, JSON.stringify({ id, p: resto }));
+    } catch (e) {}
+  }
+  function leerCopia(id) {
+    try { const c = JSON.parse(localStorage.getItem(COPIA) || 'null'); return c && c.id === id && c.p && c.p.estado ? c.p : null; }
+    catch (e) { return null; }
+  }
+  function pintarCopia(id) {
+    if (caja.classList.contains('ver')) return;
+    const c = leerCopia(id);
+    if (c && !ACTIVOS.includes(c.estado)) return;   // ya había terminado: se espera el dato real
+    provisional = true;
+    try { pintar(c || { estado: 'pendiente' }, id); } finally { provisional = false; }
+  }
   function pintar(p, id) {
     // Sin datos (sin señal, o el pedido ya no existe): solo se oculta el aviso; el pedido no se olvida
     // para poder seguirlo cuando vuelva el internet. A las 4 h se descarta solo.
@@ -1497,6 +1518,7 @@ window.registrarPedido = registrarPedido;
     };
     const e = T[p.estado]; if (!e) return;
     ultimo = { p, id };
+    if (!provisional) guardarCopia(id, p);
     // Si nada cambió no se vuelve a dibujar (así no se pierde un toque mientras el cliente usa los botones).
     // La posición del taxi (taxiLat/taxiLon/taxiActualizado) se excluye de la "firma" para no redibujar la tarjeta al moverse.
     const { taxiLat, taxiLon, taxiActualizado, ...pSinTaxi } = p;
@@ -1504,7 +1526,8 @@ window.registrarPedido = registrarPedido;
     if (firma === dibujado && caja.classList.contains('ver')) { taxiEnVivo(); return; }
     dibujado = firma;
     const activo = ACTIVOS.includes(p.estado);
-    window.pedidoEnCurso = activo;
+    // Con la copia guardada aún no sabemos si el pedido sigue activo: "Taxi YA" espera el dato real.
+    window.pedidoEnCurso = provisional ? undefined : activo;
     if (!activo) miniPara = null;
     caja.className = 'seg ' + p.estado;
     $('segTitulo').textContent = e[0];
@@ -1658,7 +1681,7 @@ window.registrarPedido = registrarPedido;
     let g = null;
     try { g = JSON.parse(localStorage.getItem('taxiPedidoActivo') || 'null'); } catch (e) {}
     if (!g || typeof g.id !== 'string' || Date.now() - g.t > 4 * 3600 * 1000) {
-      if (g) try { localStorage.removeItem('taxiPedidoActivo'); } catch (e) {}
+      if (g) try { localStorage.removeItem('taxiPedidoActivo'); localStorage.removeItem(COPIA); } catch (e) {}
       return null;
     }
     return g;
@@ -1672,6 +1695,7 @@ window.registrarPedido = registrarPedido;
     soltar();
     idActual = g.id;
     const t = ++token, id = g.id;
+    pintarCopia(id);   // la tarjeta aparece de inmediato; Firebase la actualiza en cuanto responde
     seguirPedido(id,
       p => { if (t === token) pintar(p, id); },
       () => { if (t === token) soltar(); })    // se cayó el escucha: se reintenta al volver o al recuperar señal
