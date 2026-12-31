@@ -296,11 +296,16 @@ async function enviarUbicacion(pos) {
   if (ultimaPos && ahora - ultimoEnvio < 60000 && metros(ultimaPos, p) < 50) return;
   if (ultimaPos && ahora - ultimoEnvio < 10000) return;
   ultimaPos = p; ultimoEnvio = ahora;
-  const { doc, setDoc, serverTimestamp } = f.fs;
+  const { doc, setDoc, updateDoc, serverTimestamp } = f.fs;
   try {
     await setDoc(doc(f.db, 'ubicaciones', correo), { ...p, precision: Math.round(pos.coords.accuracy || 0), actualizado: serverTimestamp() });
     $('miUbic').textContent = 'La central ve tu ubicación (se comparte solo mientras estás en turno).';
   } catch (e) { $('miUbic').textContent = 'No se pudo enviar tu ubicación: ' + (e.code || e.message); }
+  // Además, comparte la ubicación DENTRO de cada viaje activo para que el cliente vea el taxi moverse en su mapa.
+  pedidos.forEach(q => {
+    if (['asignado', 'encamino', 'llego'].includes(q.estado))
+      updateDoc(doc(f.db, 'pedidos', q.id), { taxiLat: p.lat, taxiLon: p.lon, taxiActualizado: serverTimestamp() }).catch(() => {});
+  });
 }
 async function detenerUbicacion(borrar) {
   if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
