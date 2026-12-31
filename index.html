@@ -199,6 +199,9 @@ button{font:inherit;color:inherit}
   background:conic-gradient(from -30deg,rgba(26,115,232,.55),rgba(26,115,232,0) 60deg,transparent 60deg);border-radius:50%;
   -webkit-mask:radial-gradient(circle,#000 30px,transparent 30px);mask:radial-gradient(circle,#000 30px,transparent 30px)}
 .marca-punto{width:20px;height:20px;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+/* Taxi del pedido en vivo: el taxista moviéndose en el mapa del cliente */
+.taxi-vivo{width:42px;height:42px;border-radius:50%;background:#fff;box-shadow:0 2px 9px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center}
+.taxi-vivo svg{width:27px;height:27px;display:block}
 
 /* ---------- Panel inferior ---------- */
 .hoja{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:var(--card);border-radius:26px 26px 0 0;
@@ -937,6 +940,29 @@ function actualizarCono() {
   if (rumbo == null) { cono.style.display = 'none'; return; }
   cono.style.display = 'block'; cono.style.transform = `rotate(${Math.round(rumbo)}deg)`;
 }
+// --- Taxi del pedido en vivo: lo pide el seguimiento (que vive en otro <script> y no ve "mapa" ni "L" directamente) ---
+let taxiPedidoMk = null;
+const SVG_TAXI_VIVO = '<svg viewBox="0 0 24 24" fill="#E11B22" aria-hidden="true"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11h.5a1.5 1.5 0 0 1 1.5 1.5V17a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H6v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4.5A1.5 1.5 0 0 1 4.5 11H5zm2.2-1h9.6l-1-3H8.2l-1 3z"/><circle cx="6.5" cy="14" r="1" fill="#fff"/><circle cx="17.5" cy="14" r="1" fill="#fff"/></svg>';
+window.pintarTaxiPedido = function (lat, lon, recLat, recLon) {
+  if (!mapa || typeof lat !== 'number' || typeof lon !== 'number') return;
+  const ll = [lat, lon];
+  if (!taxiPedidoMk) {
+    const icon = L.divIcon({ className: '', html: '<div class="taxi-vivo">' + SVG_TAXI_VIVO + '</div>', iconSize: [42, 42], iconAnchor: [21, 21] });
+    taxiPedidoMk = L.marker(ll, { icon, interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(mapa);
+    // La primera vez, encuadra el mapa para que se vean el taxi y el punto de recogida.
+    try {
+      if (typeof recLat === 'number' && typeof recLon === 'number')
+        mapa.fitBounds(L.latLngBounds([ll, [recLat, recLon]]).pad(0.45), { maxZoom: 16 });
+      else mapa.setView(ll, 15, { animate: false });
+    } catch (e) {}
+  } else {
+    taxiPedidoMk.setLatLng(ll);
+  }
+};
+window.quitarTaxiPedido = function () {
+  if (taxiPedidoMk && mapa) { try { mapa.removeLayer(taxiPedidoMk); } catch (e) {} }
+  taxiPedidoMk = null;
+};
 // Brújula del celular para el cono de dirección (opcional: si no hay, solo se ve el punto azul).
 let brujulaLista = false;
 function escucharBrujula() {
@@ -1322,7 +1348,7 @@ window.registrarPedido = registrarPedido;
   const $ = id => document.getElementById(id), caja = $('seg');
   let parar = null, idActual = null, token = 0;
   // Deja de seguir el pedido (sin olvidarlo): libera el escucha de Firebase.
-  const soltar = () => { token++; idActual = null; if (parar) { try { parar(); } catch (e) {} parar = null; } };
+  const soltar = () => { token++; idActual = null; if (parar) { try { parar(); } catch (e) {} parar = null; } if (window.quitarTaxiPedido) window.quitarTaxiPedido(); };
   const ACTIVOS = ['pendiente', 'asignado', 'encamino', 'llego'];
   let miniPara = null, confirmar = null, ultimo = null, dibujado = '';
   const cuerpo = $('segTexto');
@@ -1362,7 +1388,7 @@ window.registrarPedido = registrarPedido;
   function pintar(p, id) {
     // Sin datos (sin señal, o el pedido ya no existe): solo se oculta el aviso; el pedido no se olvida
     // para poder seguirlo cuando vuelva el internet. A las 4 h se descarta solo.
-    if (!p) { window.pedidoEnCurso = false; vista(false, false); return; }
+    if (!p) { window.pedidoEnCurso = false; if (window.quitarTaxiPedido) window.quitarTaxiPedido(); vista(false, false); return; }
     const T = {
       pendiente:  ['Pedido recibido', 'Estamos buscando tu taxi. Te avisamos aquí cuando te lo asignen.'],
       asignado:   ['Taxi asignado', 'Tu taxista ya tiene tu pedido.'],
@@ -1372,8 +1398,15 @@ window.registrarPedido = registrarPedido;
       cancelado:  [p.canceladoPor === 'cliente' ? 'Cancelaste tu pedido' : 'Pedido cancelado', 'Si fue un error, puedes pedir otro taxi.']
     };
     const e = T[p.estado]; if (!e) return;
+    // Taxi en vivo en el mapa: se actualiza SIEMPRE (fuera del redibujo de la tarjeta), para que el
+    // taxi se mueva sin reconstruir los botones de la tarjeta cada pocos segundos.
+    if (['asignado', 'encamino', 'llego'].includes(p.estado) && typeof p.taxiLat === 'number' && typeof p.taxiLon === 'number') {
+      if (window.pintarTaxiPedido) window.pintarTaxiPedido(p.taxiLat, p.taxiLon, p.recogidaLat, p.recogidaLon);
+    } else if (window.quitarTaxiPedido) window.quitarTaxiPedido();
     // Si nada cambió no se vuelve a dibujar (así no se pierde un toque mientras el cliente usa los botones).
-    const firma = id + '|' + JSON.stringify(p) + '|' + confirmar + '|' + miniPara;
+    // La posición del taxi (taxiLat/taxiLon/taxiActualizado) se excluye de la "firma" para no redibujar la tarjeta al moverse.
+    const { taxiLat, taxiLon, taxiActualizado, ...pSinTaxi } = p;
+    const firma = id + '|' + JSON.stringify(pSinTaxi) + '|' + confirmar + '|' + miniPara;
     if (firma === dibujado && caja.classList.contains('ver')) return;
     dibujado = firma;
     ultimo = { p, id };
