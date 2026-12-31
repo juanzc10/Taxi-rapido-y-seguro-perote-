@@ -200,8 +200,9 @@ button{font:inherit;color:inherit}
   -webkit-mask:radial-gradient(circle,#000 30px,transparent 30px);mask:radial-gradient(circle,#000 30px,transparent 30px)}
 .marca-punto{width:20px;height:20px;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 /* Taxi del pedido en vivo: el taxista moviéndose en el mapa del cliente */
-.taxi-vivo{width:42px;height:42px;border-radius:50%;background:#fff;box-shadow:0 2px 9px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center}
-.taxi-vivo svg{width:27px;height:27px;display:block}
+.taxi-vivo{width:44px;height:44px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}
+.taxi-vivo .taxi-rot{width:100%;height:100%;transform-origin:50% 50%;transition:transform .5s ease}
+.taxi-vivo svg{width:100%;height:100%;display:block}
 
 /* ---------- Panel inferior ---------- */
 .hoja{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:var(--card);border-radius:26px 26px 0 0;
@@ -942,13 +943,40 @@ function actualizarCono() {
 }
 // --- Taxi del pedido en vivo: lo pide el seguimiento (que vive en otro <script> y no ve "mapa" ni "L" directamente) ---
 let taxiPedidoMk = null;
-const SVG_TAXI_VIVO = '<svg viewBox="0 0 24 24" fill="#E11B22" aria-hidden="true"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11h.5a1.5 1.5 0 0 1 1.5 1.5V17a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H6v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4.5A1.5 1.5 0 0 1 4.5 11H5zm2.2-1h9.6l-1-3H8.2l-1 3z"/><circle cx="6.5" cy="14" r="1" fill="#fff"/><circle cx="17.5" cy="14" r="1" fill="#fff"/></svg>';
+let taxiPedidoPrev = null;
+let taxiAnim = null;          // animación de deslizamiento en curso
+let taxiUltimoEnvio = 0;      // cuándo llegó la última posición (para deslizar al ritmo real)
+const SVG_TAXI_VIVO = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="15" y="6" width="18" height="36" rx="6" fill="#E11B22"/><rect x="17.5" y="12" width="13" height="8" rx="2" fill="#cfe8ff"/><rect x="17.5" y="28" width="13" height="8" rx="2" fill="#cfe8ff"/><rect x="13" y="11" width="3" height="6" rx="1.5" fill="#1a1a1a"/><rect x="32" y="11" width="3" height="6" rx="1.5" fill="#1a1a1a"/><rect x="13" y="31" width="3" height="6" rx="1.5" fill="#1a1a1a"/><rect x="32" y="31" width="3" height="6" rx="1.5" fill="#1a1a1a"/><rect x="20" y="3" width="8" height="4" rx="1" fill="#fff" stroke="#E11B22" stroke-width=".8"/></svg>';
+// Ángulo (en grados) de un punto a otro, para orientar el taxi hacia donde avanza.
+function rumboTaxi(a, b) {
+  const r = Math.PI / 180;
+  const y = Math.sin((b.lon - a.lon) * r) * Math.cos(b.lat * r);
+  const x = Math.cos(a.lat * r) * Math.sin(b.lat * r) - Math.sin(a.lat * r) * Math.cos(b.lat * r) * Math.cos((b.lon - a.lon) * r);
+  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+}
+// Desliza el taxi suavemente de una posición a otra, en vez de brincar de golpe.
+function deslizarTaxi(desde, hasta, dur) {
+  if (taxiAnim) { cancelAnimationFrame(taxiAnim); taxiAnim = null; }
+  const reloj = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  const t0 = reloj();
+  const paso = () => {
+    let t = dur > 0 ? (reloj() - t0) / dur : 1;
+    if (t > 1) t = 1;
+    const lat = desde.lat + (hasta.lat - desde.lat) * t;
+    const lon = desde.lon + (hasta.lon - desde.lon) * t;
+    try { taxiPedidoMk.setLatLng([lat, lon]); } catch (e) {}
+    taxiAnim = t < 1 ? requestAnimationFrame(paso) : null;
+  };
+  paso();
+}
 window.pintarTaxiPedido = function (lat, lon, recLat, recLon) {
   if (!mapa || typeof lat !== 'number' || typeof lon !== 'number') return;
   const ll = [lat, lon];
   if (!taxiPedidoMk) {
-    const icon = L.divIcon({ className: '', html: '<div class="taxi-vivo">' + SVG_TAXI_VIVO + '</div>', iconSize: [42, 42], iconAnchor: [21, 21] });
+    const icon = L.divIcon({ className: '', html: '<div class="taxi-vivo"><div class="taxi-rot">' + SVG_TAXI_VIVO + '</div></div>', iconSize: [44, 44], iconAnchor: [22, 22] });
     taxiPedidoMk = L.marker(ll, { icon, interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(mapa);
+    taxiPedidoPrev = { lat, lon };
+    taxiUltimoEnvio = Date.now();
     // La primera vez, encuadra el mapa para que se vean el taxi y el punto de recogida.
     try {
       if (typeof recLat === 'number' && typeof recLon === 'number')
@@ -956,12 +984,34 @@ window.pintarTaxiPedido = function (lat, lon, recLat, recLon) {
       else mapa.setView(ll, 15, { animate: false });
     } catch (e) {}
   } else {
-    taxiPedidoMk.setLatLng(ll);
+    // Gira el taxi hacia donde avanza, si se movió lo suficiente (evita girar por ruido del GPS).
+    if (taxiPedidoPrev && (Math.abs(taxiPedidoPrev.lat - lat) > 2e-5 || Math.abs(taxiPedidoPrev.lon - lon) > 2e-5)) {
+      const ang = rumboTaxi(taxiPedidoPrev, { lat, lon });
+      try {
+        const el = taxiPedidoMk.getElement();
+        const rot = el && el.querySelector('.taxi-rot');
+        if (rot) rot.style.transform = 'rotate(' + ang + 'deg)';
+      } catch (e) {}
+      taxiPedidoPrev = { lat, lon };
+    }
+    // Desliza suavemente desde donde está ahora (aunque venga a medio camino) hasta la nueva posición,
+    // tomando como duración el tiempo real transcurrido entre posiciones (así el taxi se mueve continuo).
+    const ahora = Date.now();
+    let dur = ahora - taxiUltimoEnvio;
+    if (!(dur > 0)) dur = 10000;
+    if (dur < 1500) dur = 1500;
+    if (dur > 12000) dur = 12000;
+    taxiUltimoEnvio = ahora;
+    let actual;
+    try { const c = taxiPedidoMk.getLatLng(); actual = { lat: c.lat, lon: c.lng }; } catch (e) { actual = { lat, lon }; }
+    deslizarTaxi(actual, { lat, lon }, dur);
   }
 };
 window.quitarTaxiPedido = function () {
+  if (taxiAnim) { cancelAnimationFrame(taxiAnim); taxiAnim = null; }
   if (taxiPedidoMk && mapa) { try { mapa.removeLayer(taxiPedidoMk); } catch (e) {} }
   taxiPedidoMk = null;
+  taxiPedidoPrev = null;
 };
 // Brújula del celular para el cono de dirección (opcional: si no hay, solo se ve el punto azul).
 let brujulaLista = false;
