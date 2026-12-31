@@ -1524,7 +1524,7 @@ window.registrarPedido = registrarPedido;
   function pintar(p, id) {
     // Sin datos (sin señal, o el pedido ya no existe): solo se oculta el aviso; el pedido no se olvida
     // para poder seguirlo cuando vuelva el internet. A las 4 h se descarta solo.
-    if (!p) { window.pedidoEnCurso = false; ultimo = null; limpiarTaxi(); vista(false, false); return; }
+    if (!p) { try { localStorage.removeItem(COPIA); } catch (e) {} window.pedidoEnCurso = false; ultimo = null; limpiarTaxi(); vista(false, false); return; }
     const T = {
       pendiente:  ['Pedido recibido', 'Estamos buscando tu taxi. Te avisamos aquí cuando te lo asignen.'],
       asignado:   ['Taxi asignado', 'Tu taxista ya tiene tu pedido.'],
