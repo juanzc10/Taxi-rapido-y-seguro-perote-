@@ -33,6 +33,11 @@ service cloud.firestore {
         || (antes == 'encamino' && despues in ['llego', 'terminado'])
         || (antes == 'llego' && despues == 'terminado');
     }
+    // Al cerrar un viaje se puede borrar la última ubicación del taxi, pero no cambiarla por otra.
+    function borraUbicacionTaxi(antes, despues) {
+      return !despues.diff(antes).affectedKeys().hasAny(['taxiLat', 'taxiLon', 'taxiActualizado'])
+        || !despues.keys().hasAny(['taxiLat', 'taxiLon', 'taxiActualizado']);
+    }
     // Pedido nuevo del cliente: solo los campos de la app, cada uno con su tipo y su tamaño máximo.
     // Sin estos límites cualquiera podría guardar pedidos de hasta 1 MB (costo de almacenamiento)
     // o una "tarifa" falsa que descuadra el reporte del día.
@@ -87,7 +92,8 @@ service cloud.firestore {
       // hubiera cancelado el cliente y la central no vería quién dejó plantado al pasajero.
       allow update: if resource.data.estado in ['pendiente', 'asignado', 'encamino']
         && !esMiViajeComoTaxista()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'canceladoPor'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'canceladoPor', 'taxiLat', 'taxiLon', 'taxiActualizado'])
+        && borraUbicacionTaxi(resource.data, request.resource.data)
         && request.resource.data.estado == 'cancelado'
         && request.resource.data.canceladoPor == 'cliente';
       // El cliente califica su viaje terminado (una sola vez, de 1 a 5).
@@ -104,7 +110,10 @@ service cloud.firestore {
       // El taxista solo ve sus pedidos, avanza su "estado" y, al terminar, anota lo que cobró.
       allow read: if esMiPedido();
       allow update: if esMiPedido()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'cobrado'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'cobrado', 'taxiLat', 'taxiLon', 'taxiActualizado'])
+        && (request.resource.data.estado == 'terminado'
+          ? borraUbicacionTaxi(resource.data, request.resource.data)
+          : request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'cobrado']))
         && avanceValido(resource.data.estado, request.resource.data.estado)
         && (!('cobrado' in request.resource.data) || (request.resource.data.estado == 'terminado'
             && request.resource.data.cobrado is number && request.resource.data.cobrado >= 0 && request.resource.data.cobrado <= 5000));

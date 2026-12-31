@@ -426,8 +426,8 @@ async function copiarTexto(t) {
 }
 async function cambiar(p, estado, extra = {}) {
   const { doc, updateDoc } = f.fs;
-  // Al pasar el viaje a otro taxista se quita la ubicación del anterior: el cliente vería el taxi equivocado.
-  const borrar = 'taxista' in extra && norm(extra.taxista) !== norm(p.taxista);
+  // Se borra la última ubicación del taxi al cerrar el viaje, y al pasarlo a otro taxista (el cliente vería el taxi equivocado).
+  const borrar = ['terminado', 'cancelado'].includes(estado) || ('taxista' in extra && norm(extra.taxista) !== norm(p.taxista));
   try { await updateDoc(doc(f.db, 'pedidos', p.id), { ...extra, estado, ...(borrar ? sinUbicacion(f) : {}) }); } catch (e) { dlg.avisar('No se pudo actualizar: ' + e.message); }
 }
 // Busca al taxista registrado con app por nombre (sin importar mayúsculas) o por número de taxi ("190", "Taxi 190").

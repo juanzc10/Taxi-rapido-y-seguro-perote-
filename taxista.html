@@ -112,7 +112,7 @@ input:focus{outline:none;border-color:var(--marca);background:#fff}
     </div>
   </div>
   <a class="btn borde llamar" href="tel:+522821037516"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>Llamar a la central · 282 103 7516</a>
-  <p class="nota">Mientras estés en turno, la central ve tu ubicación en el mapa. Cuando traes un viaje, también la ve ese cliente. Deja esta pantalla abierta: si cierras la app, cambias a otra o se bloquea el celular, el GPS se detiene. <a href="guia-taxista.html" style="color:var(--marca);font-weight:700">Guía del taxista</a></p>
+  <p class="nota">Mientras estés en turno, la central ve tu ubicación en el mapa. Cuando traes un viaje, también la ve ese cliente, y se borra del viaje al terminar. Deja esta pantalla abierta: si cierras la app, cambias a otra o se bloquea el celular, el GPS se detiene. <a href="guia-taxista.html" style="color:var(--marca);font-weight:700">Guía del taxista</a></p>
   <div id="lista"></div>
 </section>
 <div class="toast" id="toast" role="alert" hidden><span id="toastTxt"></span><button type="button" aria-label="Cerrar" id="toastX">✕</button></div>
@@ -168,7 +168,7 @@ input:focus{outline:none;border-color:var(--marca);background:#fff}
 
 
 <script type="module">
-import { fb } from './firebase-lib.js';
+import { fb, cerrarPedido } from './firebase-lib.js';
 import { firebaseListo } from './firebase-config.js';
 const $ = id => document.getElementById(id);
 // Mismos estados que usa central.html.
@@ -388,7 +388,10 @@ async function avanzar(p, estado, boton) {
   boton.disabled = true;
   try {
     if (estado === 'terminado') terminadosPorMi.add(p.id);
-    try { await updateDoc(doc(f.db, 'pedidos', p.id), { estado, ...extra }); }
+    try {
+      if (estado === 'terminado') await cerrarPedido(f, p.id, { estado, ...extra });
+      else await updateDoc(doc(f.db, 'pedidos', p.id), { estado, ...extra });
+    }
     catch (e) { terminadosPorMi.delete(p.id); throw e; }   // si falló, el viaje sigue siendo suyo y debe avisar si lo cancelan
     // Al llegar se manda la posición de ese momento: el cliente ve el taxi en su puerta y no unas calles atrás.
     if (estado === 'llego' && lectura && Date.now() - lectura.t < 60000) compartirEnViaje(p.id, lectura.p);

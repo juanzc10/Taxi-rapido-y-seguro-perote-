@@ -22,7 +22,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection,
-  getDocs, query, where, orderBy, limit, serverTimestamp, Timestamp
+  getDocs, query, where, orderBy, limit, serverTimestamp, Timestamp, deleteField
 } from 'firebase/firestore';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
@@ -391,6 +391,49 @@ describe('pedidos · taxista pausado y no registrado', () => {
     await assertFails(getDocs(query(collection(noreg, 'pedidos'), where('taxista', '==', N1), where('estado', 'in', ACTIVOS))));
     await assertFails(updateDoc(doc(noreg, 'pedidos', 'pAsignado1'), { estado: 'encamino' }));
     await assertFails(deleteDoc(doc(noreg, 'pedidos', 'pAsignado1')));
+  });
+});
+
+/* ===================================================================== */
+describe('ubicación del taxi dentro del viaje', () => {
+  const pos = { taxiLat: 19.56, taxiLon: -97.24 };
+  const enVivo = () => ({ ...pos, taxiActualizado: serverTimestamp() });
+  const borrar = () => ({ taxiLat: deleteField(), taxiLon: deleteField(), taxiActualizado: deleteField() });
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      for (const id of ['pAsignado1', 'pEncamino1', 'pLlego1', 'pAsignado2'])
+        await updateDoc(doc(ctx.firestore(), 'pedidos', id), { ...pos, taxiActualizado: Timestamp.fromDate(new Date('2026-01-01T12:00:00Z')) });
+    });
+  });
+
+  it('el taxista la comparte solo en su viaje activo y dentro de la zona', async () => {
+    for (const id of ['pAsignado1', 'pEncamino1', 'pLlego1']) await assertSucceeds(updateDoc(doc(t1, 'pedidos', id), enVivo()));
+    await assertFails(updateDoc(doc(t1, 'pedidos', 'pAsignado2'), enVivo()));
+    await assertFails(updateDoc(doc(t1, 'pedidos', 'pTerminado1'), enVivo()));
+    await assertFails(updateDoc(doc(t1, 'pedidos', 'pEncamino1'), { ...enVivo(), taxiLat: 40 }));
+    await assertFails(updateDoc(doc(anon, 'pedidos', 'pEncamino1'), enVivo()));
+  });
+
+  it('se borra al terminar (taxista), al cancelar (cliente) y al cerrar o reasignar (central)', async () => {
+    await assertSucceeds(updateDoc(doc(t1, 'pedidos', 'pLlego1'), { estado: 'terminado', cobrado: 45, ...borrar() }));
+    await assertSucceeds(updateDoc(doc(anon, 'pedidos', 'pEncamino1'), { estado: 'cancelado', canceladoPor: 'cliente', ...borrar() }));
+    await assertSucceeds(updateDoc(doc(central, 'pedidos', 'pAsignado1'), { taxista: N2, ...borrar() }));
+    await assertSucceeds(updateDoc(doc(central, 'pedidos', 'pAsignado2'), { estado: 'cancelado', canceladoPor: 'central', ...borrar() }));
+  });
+
+  it('también se puede cerrar un viaje que nunca tuvo ubicación, o sin borrarla (app vieja)', async () => {
+    await assertSucceeds(updateDoc(doc(anon, 'pedidos', 'pPendiente'), { estado: 'cancelado', canceladoPor: 'cliente', ...borrar() }));
+    await assertSucceeds(updateDoc(doc(t1, 'pedidos', 'pLlego1'), { estado: 'terminado', cobrado: 45 }));
+    await assertSucceeds(updateDoc(doc(anon, 'pedidos', 'pEncamino1'), { estado: 'cancelado', canceladoPor: 'cliente' }));
+  });
+
+  it('al cerrar NO se puede cambiar por otra, ni borrar a medias, ni borrarla sin cerrar', async () => {
+    await assertFails(updateDoc(doc(t1, 'pedidos', 'pLlego1'), { estado: 'terminado', ...enVivo() }));
+    await assertFails(updateDoc(doc(t1, 'pedidos', 'pLlego1'), { estado: 'terminado', taxiLat: deleteField() }));
+    await assertFails(updateDoc(doc(anon, 'pedidos', 'pEncamino1'), { estado: 'cancelado', canceladoPor: 'cliente', taxiLat: 19.9 }));
+    await assertFails(updateDoc(doc(anon, 'pedidos', 'pEncamino1'), borrar()));
+    await assertFails(updateDoc(doc(t1, 'pedidos', 'pAsignado1'), { estado: 'encamino', ...borrar() }));
+    await assertFails(updateDoc(doc(t1, 'pedidos', 'pAsignado2'), { estado: 'terminado', ...borrar() }));
   });
 });
 

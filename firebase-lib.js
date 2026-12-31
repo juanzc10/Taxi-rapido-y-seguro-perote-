@@ -18,13 +18,19 @@ export async function registrarPedido(p) {
   const ref = await addDoc(collection(f.db, 'pedidos'), { ...p, estado: 'pendiente', creado: serverTimestamp() });
   return ref.id;
 }
-// Quita del pedido la última ubicación del taxi (la central lo usa al pasar el viaje a otro taxista).
+// Quita del pedido la última ubicación del taxi (al cerrar el viaje o al pasarlo a otro taxista).
 export const sinUbicacion = f => ({ taxiLat: f.fs.deleteField(), taxiLon: f.fs.deleteField(), taxiActualizado: f.fs.deleteField() });
+// Cierra un viaje (terminado o cancelado) y borra la última ubicación del taxi.
+// Si las reglas publicadas no dejan borrarla, el viaje se cierra de todos modos.
+export async function cerrarPedido(f, id, datos) {
+  const { doc, updateDoc } = f.fs, ref = doc(f.db, 'pedidos', id);
+  try { await updateDoc(ref, { ...datos, ...sinUbicacion(f) }); }
+  catch (e) { if (e.code !== 'permission-denied') throw e; await updateDoc(ref, datos); }
+}
 // El cliente cancela su propio pedido (por su código).
 export async function cancelarPedido(id) {
   const f = await fb(); if (!f) throw new Error('sin conexión');
-  const { doc, updateDoc } = f.fs;
-  await updateDoc(doc(f.db, 'pedidos', id), { estado: 'cancelado', canceladoPor: 'cliente' });
+  await cerrarPedido(f, id, { estado: 'cancelado', canceladoPor: 'cliente' });
 }
 // El cliente califica su viaje terminado (1 a 5).
 export async function calificarPedido(id, n) {
