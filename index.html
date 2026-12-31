@@ -277,6 +277,7 @@ button{font:inherit;color:inherit}
 .campo{display:flex;align-items:center;gap:10px;background:var(--campo);border:1.5px solid transparent;border-radius:14px;padding:0 14px;min-height:52px;margin-top:8px;color:var(--txt2)}
 .campo svg{width:20px;height:20px;flex:0 0 auto}
 .campo:focus-within{border-color:var(--marca);background:#fff}
+.campo[hidden]{display:none}
 .campo.falta{border-color:var(--marca);background:var(--marca-suave)}
 .campo input{flex:1;min-width:0;border:none;background:transparent;color:var(--txt);font-size:1rem;outline:none;padding:13px 0}
 .campo input::placeholder{color:#6F6F78}
@@ -374,6 +375,7 @@ button{font:inherit;color:inherit}
     <div class="chips" id="chips"></div>
     <div class="resumen" id="resumen"></div>
     <div class="campo" id="campoNombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><input id="nombre" type="text" autocomplete="name" placeholder="Tu nombre (para que te ubique el taxista)" maxlength="60" required aria-required="true"></div>
+    <div class="campo campo-calle" id="campoCalle" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><input id="calle" type="text" autocomplete="off" placeholder="Tu calle y número (para que te encuentre el taxista)" maxlength="80"></div>
     <button type="button" class="btn-mas" id="btnMas">Referencia, forma de pago y más<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
 
     <div class="extra" id="extra">
@@ -736,11 +738,21 @@ function mostrarMensaje(t, tipo) {
   $('mensajeTxt').textContent = t; el.className = 'msg' + (tipo === 'info' ? ' info' : ''); el.style.display = 'block';
 }
 function coordTxt(p) { return `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`; }
+// Cuando no se encuentra el nombre de la calle: nunca mostramos coordenadas al cliente.
+// Usamos el lugar conocido más cercano (si está a menos de 600 m) y pedimos la calle en el panel.
+// El taxista y la central de todos modos reciben el punto exacto con el enlace del mapa.
+function nombreSinCalle(p, tipo) {
+  let cerca = null, mejor = 0.6;
+  for (const l of LUGARES) { const km = distanciaRectaKm(p, l); if (km < mejor) { mejor = km; cerca = l; } }
+  if (cerca) return `Cerca de ${cerca.nombre}`;
+  return tipo === 'destino' ? 'Destino marcado en el mapa' : 'Punto marcado en el mapa';
+}
 function pintarFilas() {
   const o = puntos.origen, d = puntos.destino, to = $('txtOrigen'), td = $('txtDestino');
   to.textContent = o ? o.nombre : estadoGPS === 'buscando' ? 'Buscando tu ubicación…'
                  : estadoGPS === 'lento' ? 'Toca aquí para escribir tu calle' : '¿Dónde te recogemos? Toca aquí';
   to.classList.toggle('vacio', !o);
+  $('campoCalle').hidden = !(o && o.sinCalle);
   td.textContent = d ? d.nombre : '¿A dónde vas?';
   td.classList.toggle('vacio', !d);
   document.querySelectorAll('.chip').forEach(ch => ch.classList.toggle('activo', !!d && d.nombre === ch.dataset.nombre));
@@ -771,7 +783,7 @@ function fijarPunto(tipo, p) {
 async function ponerNombre(tipo, p, sufijo = '') {
   const n = await nombreDeCoordenadas(p);
   if (n && puntos[tipo] && puntos[tipo].lat === p.lat && puntos[tipo].lon === p.lon) {
-    puntos[tipo].nombre = n + sufijo; pintarFilas();
+    puntos[tipo].nombre = n + sufijo; puntos[tipo].sinCalle = false; pintarFilas();
   }
 }
 function alTocarMapa(p) {
@@ -784,7 +796,7 @@ const TEXTOS_PIN = {
   origen:  { titulo: 'Fija tu punto de recogida', boton: 'Confirmar recogida', placeholder: '¿Dónde te recogemos?' },
   destino: { titulo: 'Fija tu destino',            boton: 'Confirmar destino',  placeholder: '¿A dónde vas?' }
 };
-let pinNombre = null, pinElegido = null, pinTimer = null, pinFolio = 0, pinEsDireccion = false;
+let pinNombre = null, pinElegido = null, pinTimer = null, pinFolio = 0, pinEsDireccion = false, pinSinCalle = false;
 function entrarPin(tipo, enPunto) {
   modoPin = tipo;
   const t = TEXTOS_PIN[tipo];
@@ -803,6 +815,7 @@ function entrarPin(tipo, enPunto) {
   // Dónde arranca el pin: el punto actual, o tu ubicación GPS, o tu recogida, o la base.
   const inicio = enPunto || puntos[tipo] || (tipo === 'origen' ? ultimoGPS : (ultimoGPS || puntos.origen)) || puntos.origen || CENTRO;
   pinElegido = puntos[tipo] && !enPunto ? { ...puntos[tipo] } : null;
+  pinSinCalle = false;
   if (mapa) centrar(inicio, Math.max(mapa.getZoom(), tipo === 'origen' ? 17 : 16));
   else { pinNombre = puntos[tipo] ? puntos[tipo].nombre : null; $('pinInput').value = pinNombre || ''; }
 }
@@ -832,13 +845,14 @@ function alTerminarMover() {
   const c = puntoBajoPin(), n = ++pinFolio, input = $('pinInput');
   // Si el punto viene de una búsqueda o de un botón, ya sabemos su nombre.
   if (pinElegido && distanciaRectaKm(c, pinElegido) < 0.015) { ponerTextoPin(pinElegido.nombre); return; }
-  pinElegido = null; pinNombre = null;
+  pinElegido = null; pinNombre = null; pinSinCalle = false;
   if (document.activeElement !== input) { input.value = ''; input.placeholder = 'Buscando dirección…'; }
   // Espera ~600 ms a que el cliente deje de mover el mapa (y la cola respeta 1 consulta/seg en Nominatim).
   pinTimer = setTimeout(async () => {
     const nombre = await nombreDeCoordenadas(c);
     if (n !== pinFolio || !modoPin) return;
-    ponerTextoPin(nombre || `Punto en el mapa (${coordTxt(c)})`);
+    ponerTextoPin(nombre || nombreSinCalle(c, modoPin));
+    pinSinCalle = !nombre;
   }, 600);
 }
 function ponerTextoPin(nombre) {
@@ -852,10 +866,10 @@ function confirmarPin() {
   const tipo = modoPin, c = mapa ? puntoBajoPin() : (puntos[tipo] || pinElegido);
   if (!c) { mostrarMensaje('No se pudo leer el mapa. Escribe la dirección.'); return; }
   const cercaGPS = tipo === 'origen' && ultimoGPS && distanciaRectaKm(c, ultimoGPS) < 0.03;
-  let nombre = pinNombre;
-  const pendiente = !nombre;
-  if (!nombre) nombre = `${tipo === 'origen' ? 'Punto de recogida' : 'Destino'} (${coordTxt(c)})`;
-  const p = { lat: c.lat, lon: c.lon, nombre: nombre + (cercaGPS && !/\(GPS\)$/.test(nombre) ? ' (GPS)' : ''), gps: !!cercaGPS };
+  const sinCalle = !pinNombre || (pinSinCalle && pinNombre === nombreSinCalle(c, tipo));
+  let nombre = sinCalle ? nombreSinCalle(c, tipo) : pinNombre;
+  const pendiente = sinCalle;
+  const p = { lat: c.lat, lon: c.lon, nombre: nombre + (cercaGPS && !/\(GPS\)$/.test(nombre) ? ' (GPS)' : ''), gps: !!cercaGPS, sinCalle };
   if (pinElegido && distanciaRectaKm(c, pinElegido) < 0.015) { p.lat = pinElegido.lat; p.lon = pinElegido.lon; }
   salirPin();
   fijarPunto(tipo, p);
@@ -871,7 +885,7 @@ function configurarBusquedaPin() {
   const input = $('pinInput'), cont = $('sugPin'), vista = $('vistaPin');
   const elegir = item => {
     clearTimeout(tempBusqueda); cont.style.display = 'none';
-    pinElegido = { lat: item.lat, lon: item.lon, nombre: item.nombre };
+    pinElegido = { lat: item.lat, lon: item.lon, nombre: item.nombre }; pinSinCalle = false;
     input.value = item.nombre; pinEsDireccion = true; pinNombre = item.nombre;
     vista.classList.remove('escribiendo');
     input.blur();
@@ -1105,7 +1119,7 @@ function pedirGPS(automatico, precisionAlta = true) {
     mostrarMensaje('');
     if (modoPin) { centrar(p, Math.max(mapa ? mapa.getZoom() : 17, 17)); return; }   // en modo pin: lleva el marcador a tu ubicación
     if (automatico && puntos.origen && !puntos.origen.gps) { pintarFilas(); return; } // ya marcó otra recogida a mano
-    fijarPunto('origen', { ...p, nombre: `Mi ubicación (${coordTxt(p)})`, gps: true });
+    fijarPunto('origen', { ...p, nombre: 'Mi ubicación (GPS)', gps: true, sinCalle: true });
     if (!puntos.destino && !document.body.classList.contains('con-pedido')) centrar(p, 16);   // con un taxi en camino no se le quita la vista del taxi
     ponerNombre('origen', p, ' (GPS)');
   }, err => {
@@ -1210,7 +1224,8 @@ function pedir() {
   // Mismos límites que los campos (y que firestore.rules); lo guardado en el celular no respeta maxlength.
   const nombre = $('nombre').value.trim().slice(0, 60), ref = $('referencia').value.trim().slice(0, 120);
   const numero = $('numero').value.trim().slice(0, 60);   // no se guarda: cambia según dónde te recojan
-  const recogidaTxt = String(o.nombre) + (numero ? ` · ${numero}` : '');
+  const calle = o.sinCalle ? $('calle').value.trim().slice(0, 80) : '';   // la escribe el cliente si no encontramos su calle
+  const recogidaTxt = (calle ? `${calle} (${o.nombre})` : String(o.nombre)) + (numero ? ` · ${numero}` : '');
   if (!nombre) {
     $('hoja').classList.add('pide-nombre');
     $('nombre').parentElement.classList.add('falta');
@@ -1284,7 +1299,7 @@ function compartirViaje() {
   if (!o) { mostrarMensaje('Primero marca dónde te recogemos.', 'info'); return; }
   const nombre = $('nombre').value.trim();
   const l = [`${nombre ? nombre + ' va a tomar' : 'Voy a tomar'} un Taxi Seguro Perote (unidades monitoreadas por la central).`,
-             `Recogida: ${o.nombre}`, linkMapa(o),
+             `Recogida: ${o.sinCalle && $('calle').value.trim() ? $('calle').value.trim() + ' (' + o.nombre + ')' : o.nombre}`, linkMapa(o),
              `Destino: ${d ? d.nombre : 'por indicar'}`];
   if (d) l.push(linkMapa(d));
   l.push(`Hora: ${horaCorta()}`, 'Central: 282 103 7516');
