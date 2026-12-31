@@ -762,6 +762,7 @@ function pintarFilas() {
   if (o && o.sinCalle) { if (refCampo.previousElementSibling !== $('campoCalle')) $('campoCalle').after(refCampo); }
   else if (refCampo.previousElementSibling !== numCampo) numCampo.after(refCampo);
   $('garantia').hidden = !o;
+  $('btnMas').firstChild.textContent = o && o.sinCalle ? 'Forma de pago y más' : 'Referencia, forma de pago y más';
   td.textContent = d ? d.nombre : '¿A dónde vas?';
   td.classList.toggle('vacio', !d);
   document.querySelectorAll('.chip').forEach(ch => ch.classList.toggle('activo', !!d && d.nombre === ch.dataset.nombre));
