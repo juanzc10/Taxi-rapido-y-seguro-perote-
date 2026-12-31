@@ -108,6 +108,14 @@ service cloud.firestore {
         && avanceValido(resource.data.estado, request.resource.data.estado)
         && (!('cobrado' in request.resource.data) || (request.resource.data.estado == 'terminado'
             && request.resource.data.cobrado is number && request.resource.data.cobrado >= 0 && request.resource.data.cobrado <= 5000));
+      // El taxista comparte su ubicación en vivo DENTRO de su viaje (para que el cliente lo vea en el mapa).
+      // Solo en viajes activos suyos, solo estos tres campos (sin tocar el estado), y solo coordenadas de la zona.
+      allow update: if esMiPedido()
+        && resource.data.estado in ['asignado', 'encamino', 'llego']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['taxiLat', 'taxiLon', 'taxiActualizado'])
+        && request.resource.data.taxiLat is number && request.resource.data.taxiLat >= 17 && request.resource.data.taxiLat <= 21
+        && request.resource.data.taxiLon is number && request.resource.data.taxiLon >= -99 && request.resource.data.taxiLon <= -95
+        && request.resource.data.taxiActualizado == request.time;
       allow delete: if false;
     }
 
