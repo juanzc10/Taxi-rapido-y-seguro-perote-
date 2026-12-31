@@ -18,6 +18,8 @@ export async function registrarPedido(p) {
   const ref = await addDoc(collection(f.db, 'pedidos'), { ...p, estado: 'pendiente', creado: serverTimestamp() });
   return ref.id;
 }
+// Quita del pedido la última ubicación del taxi (la central lo usa al pasar el viaje a otro taxista).
+export const sinUbicacion = f => ({ taxiLat: f.fs.deleteField(), taxiLon: f.fs.deleteField(), taxiActualizado: f.fs.deleteField() });
 // El cliente cancela su propio pedido (por su código).
 export async function cancelarPedido(id) {
   const f = await fb(); if (!f) throw new Error('sin conexión');

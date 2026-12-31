@@ -256,7 +256,7 @@ input:focus,select:focus{outline:none;border-color:var(--marca);background:#fff}
 </script>
 
 <script type="module">
-import { fb } from './firebase-lib.js';
+import { fb, sinUbicacion } from './firebase-lib.js';
 import { firebaseListo } from './firebase-config.js';
 const $ = id => document.getElementById(id);
 const ESTADOS = { pendiente: 'Pendiente', asignado: 'Asignado', encamino: 'En camino', llego: 'Ya llegó', terminado: 'Terminado', cancelado: 'Cancelado' };
@@ -304,6 +304,7 @@ async function pedirPantalla() {
 }
 function liberarPantalla() { try { if (bloqueo) bloqueo.release(); } catch (e) {} bloqueo = null; }
 const abiertos = new Set();   // pedidos con el menú de mensajes abierto (sobrevive al repintado)
+let dibujado = '';   // lo último que se dibujó, para no redibujar cada vez que un taxi manda su ubicación
 let filtro = 'activos', pedidos = [], sonido = true, primera = true, conocidos = new Set(), estPrev = {}, f = null;
 
 if (!firebaseListo()) { $('vistaConfig').hidden = false; }
@@ -345,7 +346,7 @@ async function init() {
 }
 function escuchar() {
   const { collection, query, orderBy, limit, onSnapshot } = f.fs;
-  primera = true; conocidos = new Set(); estPrev = {};
+  primera = true; conocidos = new Set(); estPrev = {}; dibujado = '';
   return onSnapshot(query(collection(f.db, 'pedidos'), orderBy('creado', 'desc'), limit(100)), snap => {
     let nuevo = false, llegada = false;
     pedidos = snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }));
@@ -359,7 +360,11 @@ function escuchar() {
       estPrev[p.id] = p.estado;
     });
     pedidos.forEach(p => { if (!conocidos.has(p.id)) { conocidos.add(p.id); if (!primera && p.estado === 'pendiente') { nuevo = true; p._nuevo = true; } } });
-    primera = false; pintar();
+    primera = false;
+    // Cada taxi con viaje guarda su ubicación en el pedido cada 10 s. Eso no cambia nada de esta lista: si se
+    // redibujara, se perdería el toque a un botón que cayera justo en ese momento.
+    const firma = JSON.stringify(pedidos.map(({ taxiLat, taxiLon, taxiActualizado, _nuevo, ...p }) => p));
+    if (firma !== dibujado) { dibujado = firma; pintar(); }
     if ((nuevo || llegada) && sonido) pitido();
   }, err => { const l = $('lista'); l.innerHTML = ''; const d = document.createElement('div'); d.className = 'aviso'; d.textContent = 'No se pudo leer los pedidos: ' + err.message; l.appendChild(d); });
 }
@@ -421,7 +426,9 @@ async function copiarTexto(t) {
 }
 async function cambiar(p, estado, extra = {}) {
   const { doc, updateDoc } = f.fs;
-  try { await updateDoc(doc(f.db, 'pedidos', p.id), { ...extra, estado }); } catch (e) { dlg.avisar('No se pudo actualizar: ' + e.message); }
+  // Al pasar el viaje a otro taxista se quita la ubicación del anterior: el cliente vería el taxi equivocado.
+  const borrar = 'taxista' in extra && norm(extra.taxista) !== norm(p.taxista);
+  try { await updateDoc(doc(f.db, 'pedidos', p.id), { ...extra, estado, ...(borrar ? sinUbicacion(f) : {}) }); } catch (e) { dlg.avisar('No se pudo actualizar: ' + e.message); }
 }
 // Busca al taxista registrado con app por nombre (sin importar mayúsculas) o por número de taxi ("190", "Taxi 190").
 // Devuelve el nombre EXACTO de su ficha, que es el que su app usa para ver el viaje.
@@ -488,7 +495,7 @@ async function guardarTaxista(p, valor) {
   if (c.varios.length) return;   // número de taxi repetido: se resuelve al tocar Asignar
   if (c.hay && !c.registrado && v) return;   // un nombre que no coincide no se guarda solo: se confirma al tocar Asignar
   if (v === (p.taxista || '')) return;
-  try { await updateDoc(doc(f.db, 'pedidos', p.id), { taxista: v, ...extraTaxi(v) }); } catch (e) { dlg.avisar('No se pudo guardar el taxista: ' + e.message); }
+  try { await updateDoc(doc(f.db, 'pedidos', p.id), { taxista: v, ...extraTaxi(v), ...sinUbicacion(f) }); } catch (e) { dlg.avisar('No se pudo guardar el taxista: ' + e.message); }
 }
 function pintarFlota() {
   const activos = pedidos.filter(p => ['pendiente', 'asignado', 'encamino', 'llego'].includes(p.estado) && norm(p.taxista));
@@ -781,7 +788,7 @@ fb().then(f => {
 </script>
 <script type="module">
 // Mapa de taxistas en vivo (ubicaciones/{correo}) y sugerencia del taxista libre más cercano. Independiente del script principal.
-import { fb } from './firebase-lib.js';
+import { fb, sinUbicacion } from './firebase-lib.js';
 const $ = id => document.getElementById(id);
 const VIEJO = 3 * 60000;   // sin señal pasados 3 min
 let mapa = null, capa = null, ajustado = false, fichas = {}, ubics = {}, f = null;
@@ -819,7 +826,7 @@ function pintar() {
     if (ord && f) {
       const b = document.createElement('button'); b.className = 'btn p'; b.textContent = 'Asignar a ' + ord.u.nombre;
       // Se guardan taxi y placas igual que al asignar a mano: el cliente los recibe en su app.
-      b.onclick = async () => { b.disabled = true; try { await f.fs.updateDoc(f.fs.doc(f.db, 'pedidos', p.id), { taxista: ord.u.nombre, unidad: ord.u.unidad, placas: ord.u.placas, estado: 'asignado' }); } catch (e) { b.disabled = false; dlg.avisar('No se pudo asignar: ' + e.message); } };
+      b.onclick = async () => { b.disabled = true; try { await f.fs.updateDoc(f.fs.doc(f.db, 'pedidos', p.id), { taxista: ord.u.nombre, unidad: ord.u.unidad, placas: ord.u.placas, estado: 'asignado', ...sinUbicacion(f) }); } catch (e) { b.disabled = false; dlg.avisar('No se pudo asignar: ' + e.message); } };
       fila.appendChild(b);
     }
     cont.appendChild(fila);

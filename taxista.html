@@ -112,7 +112,7 @@ input:focus{outline:none;border-color:var(--marca);background:#fff}
     </div>
   </div>
   <a class="btn borde llamar" href="tel:+522821037516"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>Llamar a la central · 282 103 7516</a>
-  <p class="nota">Mientras estés en turno, la central ve tu ubicación en el mapa. Deja esta pantalla abierta: si cierras la app o se bloquea el celular, el GPS se detiene. <a href="guia-taxista.html" style="color:var(--marca);font-weight:700">Guía del taxista</a></p>
+  <p class="nota">Mientras estés en turno, la central ve tu ubicación en el mapa. Cuando traes un viaje, también la ve ese cliente. Deja esta pantalla abierta: si cierras la app, cambias a otra o se bloquea el celular, el GPS se detiene. <a href="guia-taxista.html" style="color:var(--marca);font-weight:700">Guía del taxista</a></p>
   <div id="lista"></div>
 </section>
 <div class="toast" id="toast" role="alert" hidden><span id="toastTxt"></span><button type="button" aria-label="Cerrar" id="toastX">✕</button></div>
@@ -182,6 +182,7 @@ let f = null, ficha = null, correo = '', pedidos = [], sonido = true, primera = 
 // Actualización automática (actualizar.js): no se recarga mientras haya un viaje activo.
 window.puedeRecargar = () => !pedidos.length;
 let bajaFicha = null, bajaPedidos = null, nombreEscuchado = null;
+let dibujado = '';   // lo último que se dibujó, para no redibujar la lista cada vez que se manda la ubicación
 
 if (!firebaseListo()) $('vistaConfig').hidden = false;
 else init().catch(e => { $('vistaLogin').hidden = false; $('errLogin').textContent = 'No se pudo cargar: ' + (e.code || e.message); });
@@ -240,7 +241,7 @@ function escucharFicha() {
 function escucharPedidos(nombre) {
   if (bajaPedidos) bajaPedidos();
   const { collection, query, where, onSnapshot } = f.fs;
-  nombreEscuchado = nombre; primera = true; conocidos = new Set(); antesIds = [];
+  nombreEscuchado = nombre; primera = true; conocidos = new Set(); antesIds = []; dibujado = '';
   bajaPedidos = onSnapshot(query(collection(f.db, 'pedidos'), where('taxista', '==', nombre), where('estado', 'in', ACTIVOS)), snap => {
     let nuevo = false;
     pedidos = snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }))
@@ -250,7 +251,12 @@ function escucharPedidos(nombre) {
     antesIds = pedidos.map(p => ({ id: p.id, nombre: p.nombre, recogida: p.recogida }));
     pedidos.forEach(p => { if (!conocidos.has(p.id)) { conocidos.add(p.id); if (!primera) { nuevo = true; p._nuevo = true; } } });
     if (quitados.length) avisarQuitado(quitados[0]);
-    primera = false; pintar();
+    primera = false;
+    // La ubicación del taxi va dentro del pedido y cambia cada 10 s: por eso no se redibuja, o se perdería
+    // un toque a "Ya llegué" que cayera justo en ese momento.
+    const firma = JSON.stringify(pedidos.map(({ taxiLat, taxiLon, taxiActualizado, _nuevo, ...p }) => p));
+    if (firma !== dibujado) { dibujado = firma; pintar(); }
+    compartirAlAsignar();
     if (nuevo) { if (sonido) pitido(); try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {} }
   }, err => { const l = $('lista'); l.innerHTML = ''; const d = document.createElement('div'); d.className = 'aviso'; d.textContent = 'No se pudieron leer tus viajes: ' + err.message; l.appendChild(d); });
 }
@@ -269,8 +275,15 @@ async function avisarQuitado(q) {
   if (sonido) pitido(); try { navigator.vibrate && navigator.vibrate([500, 200, 500]); } catch (e) {}
   aviso(txt);
 }
-/* ---------- Ubicación en vivo (solo en turno): ubicaciones/{correo}, la lee únicamente la central ---------- */
+/* ---------- Ubicación en vivo (solo en turno) ----------
+   ubicaciones/{correo}: la lee únicamente la central.
+   pedidos/{id} (taxiLat, taxiLon, taxiActualizado): la ve el cliente, solo la de SU taxi y solo durante su viaje. */
 let watchId = null, ultimaPos = null, ultimoEnvio = 0, wake = null;
+let lectura = null;                // última lectura buena del GPS, se haya mandado o no: { p, t }
+let dudosa = null;                 // lectura que parece un salto del GPS: { p, t }
+const yaCompartidos = new Set();   // viajes a los que ya se les mandó la primera ubicación
+const EN_VIAJE = ['asignado', 'encamino', 'llego'];
+const CADA_VIAJE = 10000, CADA_LIBRE = 25000;   // ms entre avisos en movimiento: con viaje y sin viaje
 const metros = (a, b) => { const R = 6371000, r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lon - a.lon) * r;
   const x = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
 function gestionarUbicacion() {
@@ -288,29 +301,58 @@ function iniciarUbicacion() {
   }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
   pedirPantalla();
 }
+// El GPS a veces "salta" varios km y regresa. Un salto imposible (más de 160 km/h) no se manda,
+// salvo que se repita en el mismo lugar por 8 s: entonces el taxi sí está ahí.
+function esSalto(p, ahora) {
+  const d = ultimaPos ? metros(ultimaPos, p) : 0;
+  if (d < 300 || d / ((ahora - ultimoEnvio) / 1000) < 45) { dudosa = null; return false; }
+  if (!dudosa || metros(dudosa.p, p) > 500) { dudosa = { p, t: ahora }; return true; }
+  if (ahora - dudosa.t < 8000) return true;
+  dudosa = null; return false;
+}
 async function enviarUbicacion(pos) {
   const p = { lat: +pos.coords.latitude.toFixed(5), lon: +pos.coords.longitude.toFixed(5) };
   const ahora = Date.now();
+  if (esSalto(p, ahora)) return;
+  lectura = { p, t: ahora };
+  const cada = pedidos.some(q => EN_VIAJE.includes(q.estado)) ? CADA_VIAJE : CADA_LIBRE;
   // Quieto (taxi parado en la base): un aviso por minuto; la central lo marca "sin señal" a los 3 min.
-  // En movimiento: como máximo uno cada 10 s. Así no se gasta la batería ni la cuota gratis de Firebase.
+  // En movimiento: como máximo uno cada 10 s con viaje, o cada 25 s sin viaje (nadie lo está esperando).
+  // Así no se gasta la batería ni la cuota gratis de Firebase.
   if (ultimaPos && ahora - ultimoEnvio < 60000 && metros(ultimaPos, p) < 50) return;
-  if (ultimaPos && ahora - ultimoEnvio < 10000) return;
+  if (ultimaPos && ahora - ultimoEnvio < cada) return;
   ultimaPos = p; ultimoEnvio = ahora;
-  const { doc, setDoc, updateDoc, serverTimestamp } = f.fs;
+  // Primero el cliente: no espera a que termine de guardarse la de la central.
+  pedidos.forEach(q => { if (EN_VIAJE.includes(q.estado)) compartirEnViaje(q.id, p); });
+  const { doc, setDoc, serverTimestamp } = f.fs;
   try {
     await setDoc(doc(f.db, 'ubicaciones', correo), { ...p, precision: Math.round(pos.coords.accuracy || 0), actualizado: serverTimestamp() });
-    $('miUbic').textContent = 'La central ve tu ubicación (se comparte solo mientras estás en turno).';
+    $('miUbic').textContent = pedidos.some(q => EN_VIAJE.includes(q.estado))
+      ? 'La central y el cliente de tu viaje ven tu ubicación.' : 'La central ve tu ubicación (se comparte solo mientras estás en turno).';
   } catch (e) { $('miUbic').textContent = 'No se pudo enviar tu ubicación: ' + (e.code || e.message); }
-  // Además, comparte la ubicación DENTRO de cada viaje activo para que el cliente vea el taxi moverse en su mapa.
-  pedidos.forEach(q => {
-    if (['asignado', 'encamino', 'llego'].includes(q.estado))
-      updateDoc(doc(f.db, 'pedidos', q.id), { taxiLat: p.lat, taxiLon: p.lon, taxiActualizado: serverTimestamp() }).catch(() => {});
+}
+// Pone la ubicación DENTRO del viaje para que el cliente vea el taxi moverse en su mapa.
+function compartirEnViaje(id, p) {
+  const { doc, updateDoc, serverTimestamp } = f.fs;
+  yaCompartidos.add(id);
+  updateDoc(doc(f.db, 'pedidos', id), { taxiLat: p.lat, taxiLon: p.lon, taxiActualizado: serverTimestamp() }).catch(() => {});
+}
+// Al recibir un viaje se manda la ubicación de inmediato: parado en la base, el siguiente aviso podría tardar un minuto.
+function compartirAlAsignar() {
+  yaCompartidos.forEach(id => { if (!pedidos.some(q => q.id === id)) yaCompartidos.delete(id); });   // si el viaje regresa, se vuelve a mandar
+  if (watchId === null) return;
+  pedidos.filter(q => EN_VIAJE.includes(q.estado) && !('taxiLat' in q) && !yaCompartidos.has(q.id)).forEach(q => {
+    if (lectura && Date.now() - lectura.t < 60000) compartirEnViaje(q.id, lectura.p);
+    else { ultimaPos = null; pedirLectura(); }   // sin lectura reciente: se pide una y se manda sin esperar
   });
 }
+const pedirLectura = () => navigator.geolocation.getCurrentPosition(pos => { if (watchId !== null) enviarUbicacion(pos); }, () => {}, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+// Con el taxi parado algunos celulares (iPhone) dejan de dar lecturas, y saldría "sin señal" sin ser cierto: se pide una cada minuto.
+setInterval(() => { if (watchId !== null && !document.hidden && Date.now() - ultimoEnvio > 60000) pedirLectura(); }, 20000);
 async function detenerUbicacion(borrar) {
   if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
   if (wake) { try { wake.release(); } catch (e) {} wake = null; }
-  ultimaPos = null;
+  ultimaPos = lectura = dudosa = null;
   if (borrar && f && correo) { try { await f.fs.deleteDoc(f.fs.doc(f.db, 'ubicaciones', correo)); } catch (e) {} }
   const u = $('miUbic'); if (u) u.textContent = ficha && ficha.estado === 'fuera' ? 'Ubicación apagada: la central no te ve mientras estés fuera de turno.' : '';
 }
@@ -348,6 +390,8 @@ async function avanzar(p, estado, boton) {
     if (estado === 'terminado') terminadosPorMi.add(p.id);
     try { await updateDoc(doc(f.db, 'pedidos', p.id), { estado, ...extra }); }
     catch (e) { terminadosPorMi.delete(p.id); throw e; }   // si falló, el viaje sigue siendo suyo y debe avisar si lo cancelan
+    // Al llegar se manda la posición de ese momento: el cliente ve el taxi en su puerta y no unas calles atrás.
+    if (estado === 'llego' && lectura && Date.now() - lectura.t < 60000) compartirEnViaje(p.id, lectura.p);
     // Turno automático: ocupado mientras hay viaje; libre al terminar el último.
     const quedan = pedidos.filter(x => x.id !== p.id || estado !== 'terminado').length;
     const turno = estado === 'terminado' ? (quedan ? 'ocupado' : 'libre') : 'ocupado';
