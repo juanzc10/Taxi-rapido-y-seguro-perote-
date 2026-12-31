@@ -1,0 +1,6 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Simular pedido guardado (solo prueba)</title>
+<script>
+localStorage.setItem('taxiPedidoActivo', JSON.stringify({ id: 'pruebaNoExiste123', t: Date.now() }));
+localStorage.setItem('taxiPedidoUltimo', JSON.stringify({ id: 'pruebaNoExiste123', p: { estado: 'asignado', unidad: '000', placas: 'PRUEBA', taxista: 'Prueba', recogida: 'Prueba', destino: 'Prueba' } }));
+location.href = '../index.html';
+</script>
