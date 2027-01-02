@@ -1217,6 +1217,20 @@ function guardarReciente(d) {
 /* ---------------- WhatsApp ---------------- */
 const linkMapa = p => `https://www.google.com/maps?q=${p.lat.toFixed(6)},${p.lon.toFixed(6)}`;  // solo un enlace, no usa Google en la página
 let enviando = false;   // evita pedidos dobles si el cliente toca dos veces el botón
+// En iPhone, wa.me no abre WhatsApp: muestra una página web intermedia y ahí los emojis salen dañados.
+// Con whatsapp:// se abre la app directo. Como no todos los iPhone la tienen, queda el enlace web de respaldo.
+const ES_IPHONE = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const enlaceWeb = t => ES_IPHONE ? `https://api.whatsapp.com/send?phone=${NUMERO_WHATSAPP}&text=${t}` : `https://wa.me/${NUMERO_WHATSAPP}?text=${t}`;
+function abrirWhatsApp(t, yaRegistrado) {
+  if (!ES_IPHONE) { location.href = enlaceWeb(t); return; }
+  let salio = false;
+  const alSalir = () => { if (document.hidden) { salio = true; document.removeEventListener('visibilitychange', alSalir); } };
+  document.addEventListener('visibilitychange', alSalir);
+  location.href = `whatsapp://send?phone=${NUMERO_WHATSAPP}&text=${t}`;
+  // Si no se abrió y el pedido tampoco llegó a la central, WhatsApp es la única vía: se usa el enlace web.
+  // Si sí llegó, la tarjeta del pedido ya ofrece "¿No se abrió WhatsApp?".
+  setTimeout(() => { document.removeEventListener('visibilitychange', alSalir); if (!salio && !yaRegistrado()) location.href = enlaceWeb(t); }, 3500);
+}
 function pedir() {
   if (enviando) return;
   const o = puntos.origen, d = puntos.destino;
@@ -1246,21 +1260,24 @@ function pedir() {
     lineas.push(`💰 Tarifa estimada: $${c.total} MXN (${c.kmViaje.toFixed(1)} km, ~${Math.max(1, Math.round(c.minViaje))} min${c.nocturno ? ', nocturna' : ''}${c.aproximado ? ', aprox.' : ''})`);
   } else lineas.push('💰 Tarifa: por confirmar');
   lineas.push(PAGOS[formaPago].linea);
-  const url = `https://wa.me/${NUMERO_WHATSAPP}?text=${encodeURIComponent(lineas.join('\n'))}`;
+  const mensaje = encodeURIComponent(lineas.join('\n'));
   // Registra el pedido en la central (si Firebase está configurado); nunca retrasa más de 2 s.
   const datos = { recogida: recogidaTxt.slice(0, 250), recogidaLat: o.lat, recogidaLon: o.lon, destino: d ? String(d.nombre).slice(0, 250) : 'Lo indica al subir' };
   if (nombre) datos.nombre = nombre; if (ref) datos.referencia = ref;
   if (d) { datos.destinoLat = d.lat; datos.destinoLon = d.lon; }
   if (cotizacion && d) datos.tarifa = cotizacion.total;
   if (PAGOS[formaPago]) datos.pago = formaPago;
+  let registrado = false;
+  window.enlacePedido = ES_IPHONE ? enlaceWeb(mensaje) : null;   // lo muestra la tarjeta del pedido
   const registro = window.registrarPedido ? window.registrarPedido(datos).then(id => {
     if (typeof id === 'string') {
+      registrado = true;
       try { localStorage.setItem('taxiPedidoActivo', JSON.stringify({ id, t: Date.now() })); } catch (e) {}
       if (window.seguirMiPedido) window.seguirMiPedido();   // engancha el seguimiento sin esperar a que se recargue la página
     }
   }).catch(() => {}) : Promise.resolve();
   enviando = true; setTimeout(() => { enviando = false; }, 4000);
-  Promise.race([registro, esperar(2000)]).then(() => { location.href = url; });
+  Promise.race([registro, esperar(2000)]).then(() => abrirWhatsApp(mensaje, () => registrado));
 }
 // Forma de pago: la central confirma por WhatsApp cómo se cobra (terminal, link de Mercado Pago o datos de transferencia).
 const CLABE = '012180015317533888', BANCO = 'BBVA', TITULAR = 'Juan de Dios Zavaleta Cruzado';   // datos para recibir transferencias
@@ -1535,6 +1552,10 @@ window.registrarPedido = registrarPedido;
     cuerpo.textContent = '';
     if (e[1]) cuerpo.appendChild(el('div', 'seg-sub', e[1]));
     if (CON_TAXI.includes(p.estado)) cuerpo.appendChild(lineaVivo);
+    if (p.estado === 'pendiente' && window.enlacePedido) {
+      const w = el('div', 'seg-sub', '¿No se abrió WhatsApp? '); w.id = 'segWa';
+      const a = el('a', '', 'Toca aquí'); a.href = window.enlacePedido; w.appendChild(a); cuerpo.appendChild(w);
+    }
     if (activo && (p.unidad || p.placas || p.taxista)) {
       const d = el('div', 'seg-datos');
       const dato = (k, v, ancho) => { const x = el('div', ancho ? 'ancho' : ''); x.append(el('small', '', k), el('span', '', String(v))); d.appendChild(x); };
@@ -1715,7 +1736,11 @@ window.registrarPedido = registrarPedido;
     } catch (e) {}
     finally { refrescando = false; }
   }
-  const volver = () => { if (document.hidden) return; arrancar(true); refrescar(); };
+  const volver = () => {
+    // Al salir a WhatsApp ya no hace falta el enlace de respaldo.
+    if (document.hidden) { window.enlacePedido = null; const w = $('segWa'); if (w) w.remove(); return; }
+    arrancar(true); refrescar();
+  };
   window.seguirMiPedido = () => arrancar();
   arrancar();
   window.addEventListener('pageshow', volver);
