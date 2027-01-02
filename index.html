@@ -217,6 +217,9 @@ button{font:inherit;color:inherit}
 .seg-vivo.aviso{font-size:.95rem;font-weight:600;color:#7A4B00;background:#FFF6E0;border-radius:12px;padding:9px 12px}
 .seg-vivo:empty{display:none}
 .seg.llego .seg-cab b{color:var(--verde)}
+/* Viaje en curso (pasajero a bordo): ya no importa la recogida, sino el destino y el camino. */
+.con-viaje .marca-punto.recogida,.con-viaje .marca-punto.destino{display:none}
+.seg-link{background:none;border:none;color:var(--azul);font-weight:700;font-size:.95rem;padding:10px 0 0;cursor:pointer;text-decoration:underline}
 .taxi-vivo .taxi-rot{width:100%;height:100%;transform-origin:50% 50%;transition:transform .5s ease}
 .taxi-vivo svg{width:100%;height:100%;display:block}
 
@@ -350,7 +353,7 @@ button{font:inherit;color:inherit}
 <button type="button" class="btn-redondo gps" id="btnGps" aria-label="Usar mi ubicación (GPS)">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
 </button>
-<div class="leyenda" id="leyenda" aria-hidden="true" hidden><span id="leyTu"><i style="background:#1A73E8"></i>Tú</span><span><i style="background:#1E8E47"></i>Recogida</span><span><svg viewBox="0 0 48 48"><rect x="13" y="4" width="22" height="40" rx="7" fill="#E11B22"/><rect x="17" y="12" width="14" height="8" rx="2" fill="#cfe8ff"/><rect x="17" y="29" width="14" height="7" rx="2" fill="#cfe8ff"/></svg>Tu taxi</span></div>
+<div class="leyenda" id="leyenda" aria-hidden="true" hidden><span id="leyTu"><i style="background:#1A73E8"></i>Tú</span><span id="leyPunto"><i style="background:#1E8E47"></i>Recogida</span><span><svg viewBox="0 0 48 48"><rect x="13" y="4" width="22" height="40" rx="7" fill="#E11B22"/><rect x="17" y="12" width="14" height="8" rx="2" fill="#cfe8ff"/><rect x="17" y="29" width="14" height="7" rx="2" fill="#cfe8ff"/></svg>Tu taxi</span></div>
 <div class="seg" id="seg" role="status" aria-live="polite"><div class="seg-cab"><span class="seg-punto" aria-hidden="true"></span><b id="segTitulo"></b><span class="seg-ver">Ver</span></div><div class="seg-cuerpo" id="segTexto"></div><button type="button" id="segCerrar" aria-label="Cerrar" hidden>✕</button></div>
 <div class="msg" id="mensaje" role="status"><span id="mensajeTxt"></span><button type="button" id="cerrarMensaje" aria-label="Cerrar aviso">✕</button></div>
 
@@ -637,6 +640,20 @@ window.rutaTaxi = async (o, d) => {
   return null;
 };
 
+// Camino del taxi al destino, con sus puntos para dibujarlo. Devuelve null si ningún servidor contesta.
+window.rutaViaje = async (o, d) => {
+  const pts = [o, d].map(p => `${p.lon.toFixed(5)},${p.lat.toFixed(5)}`).join(';');
+  for (const servidor of SERVICIOS.RUTAS) {
+    try {
+      await turno('rutas:' + servidor);
+      const r = await fetchJSON(servidor + pts + '?overview=full&geometries=geojson', { ms: 7000 });
+      if (r.code === 'Ok' && r.routes && r.routes.length)
+        return { km: r.routes[0].distance / 1000, min: r.routes[0].duration / 60, path: r.routes[0].geometry.coordinates.map(c => ({ lat: c[1], lon: c[0] })) };
+    } catch (e) {}
+  }
+  return null;
+};
+
 /* ======================= Mapa (Leaflet) ======================= */
 let mapa = null, linea = null;
 const marcas = {};
@@ -680,7 +697,7 @@ function refrescarMarcas() { ['origen', 'destino'].forEach(t => marcar(t, modoPi
 function dibujar(path, o, d) {
   if (!mapa) return;
   if (linea) { mapa.removeLayer(linea); linea = null; }
-  if (!o || !d || modoPin) return;
+  if (!o || !d || modoPin || document.body.classList.contains('con-viaje')) return;
   linea = path
     ? L.polyline(path.map(p => [p.lat, p.lon]), { color: '#D7261E', weight: 6, opacity: .9 })
     : L.polyline([[o.lat, o.lon], [d.lat, d.lon]], { color: '#D7261E', weight: 4, dashArray: '8 8' });
@@ -824,6 +841,8 @@ function salirPin() {
   clearTimeout(pinTimer); pinFolio++;
   modoPin = null;
   document.body.classList.remove('modo-pin');
+  const cancelado = window.alElegirDestino; window.alElegirDestino = null;
+  if (cancelado) setTimeout(() => cancelado(null), 0);   // salió sin confirmar: regresa la tarjeta del viaje
   $('pinInput').blur();
   $('vistaPin').hidden = true; $('vistaPin').classList.remove('escribiendo'); $('vistaPrincipal').hidden = false;
   $('btnAtras').hidden = true; $('marca').hidden = false;
@@ -871,6 +890,9 @@ function confirmarPin() {
   const pendiente = sinCalle;
   const p = { lat: c.lat, lon: c.lon, nombre: nombre + (cercaGPS && !/\(GPS\)$/.test(nombre) ? ' (GPS)' : ''), gps: !!cercaGPS, sinCalle };
   if (pinElegido && distanciaRectaKm(c, pinElegido) < 0.015) { p.lat = pinElegido.lat; p.lon = pinElegido.lon; }
+  // Destino elegido con el viaje ya empezado: va a la tarjeta del viaje, no al formulario de pedir.
+  const paraViaje = tipo === 'destino' && window.alElegirDestino;
+  if (paraViaje) { window.alElegirDestino = null; salirPin(); paraViaje(p, pendiente ? nombreDeCoordenadas(p) : null); return; }
   salirPin();
   fijarPunto(tipo, p);
   if (pendiente) ponerNombre(tipo, p, cercaGPS ? ' (GPS)' : '');
@@ -1048,7 +1070,9 @@ window.estadoTaxiPedido = function (sinSenal, llego) {
 // Acomoda el mapa para que se vean el taxi y la recogida en el hueco que deja la tarjeta.
 window.encuadrarTaxiPedido = function () {
   if (!mapa || !taxiMeta || modoPin) return false;
-  const pts = [[taxiMeta.lat, taxiMeta.lon]]; if (recogidaPedidoMk) pts.push(recogidaPedidoMk.getLatLng());
+  const pts = [[taxiMeta.lat, taxiMeta.lon]];
+  if (viajeMeta) { pts.push(viajeMeta.getLatLng()); if (viajeLinea) pts.push(...viajeLinea.getLatLngs()); }
+  else if (recogidaPedidoMk) pts.push(recogidaPedidoMk.getLatLng());
   const arriba = $('leyenda').offsetHeight ? 134 : 96;
   const abajo = Math.max(30, Math.min($('seg').offsetHeight + 24, window.innerHeight - arriba - 30));
   mapa.fitBounds(L.latLngBounds(pts), esCompu() ? { paddingTopLeft: [480, 130], paddingBottomRight: [60, 60], maxZoom: 16 }
@@ -1059,6 +1083,22 @@ window.quitarTaxiPedido = function () {
   pararTaxi();
   [taxiPedidoMk, recogidaPedidoMk].forEach(m => { if (m) m.remove(); });
   taxiPedidoMk = recogidaPedidoMk = taxiMeta = taxiRumboDesde = null;
+};
+let viajeLinea = null, viajeMeta = null;
+// Línea azul de lo que falta y marca del destino. path = null: solo la marca.
+window.pintarViaje = function (path, dest) {
+  if (!mapa) return;
+  const pts = (path || []).map(p => [p.lat, p.lon]);
+  if (pts.length > 1) { if (viajeLinea) viajeLinea.setLatLngs(pts); else viajeLinea = L.polyline(pts, { color: '#1A73E8', weight: 6, opacity: .8, interactive: false }).addTo(mapa); }
+  else if (viajeLinea) { viajeLinea.remove(); viajeLinea = null; }
+  if (!viajeMeta) {
+    const icon = L.divIcon({ className: '', html: '<div class="marca-punto meta" style="background:#D7261E;border-radius:4px"></div>', iconSize: [20, 20], iconAnchor: [10, 10] });
+    viajeMeta = L.marker([dest.lat, dest.lon], { icon, interactive: false, keyboard: false }).addTo(mapa);
+  } else viajeMeta.setLatLng([dest.lat, dest.lon]);
+};
+window.quitarViaje = function () {
+  [viajeLinea, viajeMeta].forEach(m => { if (m) m.remove(); });
+  viajeLinea = viajeMeta = null;
 };
 // Brújula del celular para el cono de dirección (opcional: si no hay, solo se ve el punto azul).
 let brujulaLista = false;
@@ -1472,13 +1512,13 @@ window.registrarPedido = registrarPedido;
     if (!ver) dibujado = '';
     caja.classList.toggle('ver', ver);
     caja.classList.toggle('mini', ver && mini);
-    document.body.classList.toggle('con-pedido', ver && !mini);
+    document.body.classList.toggle('con-pedido', ver && !mini && !window.alElegirDestino);
     document.body.classList.toggle('con-mini', ver && mini);
     if (window.acomodarPin) try { acomodarPin(); } catch (e) {}
   }
   const olvidar = () => {
     soltar(); limpiarTaxi(); miniPara = null; confirmar = null; ultimo = null; window.pedidoEnCurso = false;
-    try { localStorage.removeItem('taxiPedidoActivo'); localStorage.removeItem(COPIA); } catch (e) {}
+    try { localStorage.removeItem('taxiPedidoActivo'); localStorage.removeItem(COPIA); localStorage.removeItem(DESTINO); } catch (e) {}
     vista(false, false);
   };
   $('segCerrar').addEventListener('click', e => { e.stopPropagation(); olvidar(); });
@@ -1489,6 +1529,7 @@ window.registrarPedido = registrarPedido;
   // Mensaje para el familiar con los datos del taxi asignado.
   function textoViaje(p) {
     const ESTADO = { pendiente: 'Ya pedí mi taxi y la central está asignando la unidad.', asignado: 'Ya me asignaron taxi.', encamino: 'Mi taxi va en camino.', llego: 'Mi taxi ya llegó por mí.' };
+    if (aBordo(p)) { ESTADO.llego = 'Ya voy en camino a mi destino.'; const d = destinoViaje(p, idPedido); if (d) p = { ...p, destino: d.nombre, destinoLat: d.lat, destinoLon: d.lon }; }
     const mapa = (lat, lon) => (typeof lat === 'number' && typeof lon === 'number') ? linkMapa({ lat, lon }) : '';
     const l = ['Voy en un Taxi Seguro Perote (unidades monitoreadas por la central).', ESTADO[p.estado] || ''];
     if (p.unidad) l.push('Taxi: #' + String(p.unidad).slice(0, 30));
@@ -1533,7 +1574,9 @@ window.registrarPedido = registrarPedido;
       terminado:  ['Viaje terminado', 'Gracias por viajar con Taxi Seguro Perote.'],
       cancelado:  [p.canceladoPor === 'cliente' ? 'Cancelaste tu pedido' : 'Pedido cancelado', 'Si fue un error, puedes pedir otro taxi.']
     };
+    if (aBordo(p)) T.llego = ['Vas en camino a tu destino', ''];
     const e = T[p.estado]; if (!e) return;
+    idPedido = id;
     ultimo = { p, id };
     if (!provisional) guardarCopia(id, p);
     // Si nada cambió no se vuelve a dibujar (así no se pierde un toque mientras el cliente usa los botones).
@@ -1552,6 +1595,14 @@ window.registrarPedido = registrarPedido;
     cuerpo.textContent = '';
     if (e[1]) cuerpo.appendChild(el('div', 'seg-sub', e[1]));
     if (CON_TAXI.includes(p.estado)) cuerpo.appendChild(lineaVivo);
+    if (aBordo(p)) {
+      const dest = destinoViaje(p, id);
+      if (dest && dest.nombre) cuerpo.appendChild(el('div', 'seg-sub', 'Destino: ' + String(dest.nombre).slice(0, 120)));
+      const b = el('button', dest ? 'seg-link' : 'seg-btn prin', dest ? 'Cambiar destino' : '¿A dónde vas?'); b.type = 'button';
+      if (!dest) b.style.marginTop = '12px';
+      b.onclick = ev => { ev.stopPropagation(); elegirDestino(id); };
+      cuerpo.appendChild(b);
+    }
     if (p.estado === 'pendiente' && window.enlacePedido) {
       const w = el('div', 'seg-sub', '¿No se abrió WhatsApp? '); w.id = 'segWa';
       const a = el('a', '', 'Toca aquí'); a.href = window.enlacePedido; w.appendChild(a); cuerpo.appendChild(w);
@@ -1563,7 +1614,7 @@ window.registrarPedido = registrarPedido;
       if (p.placas) dato('PLACAS', String(p.placas).slice(0, 15));
       if (p.taxista) dato('CONDUCTOR', String(p.taxista).slice(0, 60), !p.unidad || !p.placas);
       cuerpo.appendChild(d);
-      cuerpo.appendChild(el('div', 'seg-sub', 'Verifica el número y las placas antes de subir.'));
+      if (!aBordo(p)) cuerpo.appendChild(el('div', 'seg-sub', 'Verifica el número y las placas antes de subir.'));
     }
     const err = el('div', 'seg-err');
     const acc = el('div', 'seg-acc');
@@ -1638,14 +1689,93 @@ window.registrarPedido = registrarPedido;
   const lineaVivo = el('div', 'seg-vivo'); lineaVivo.setAttribute('aria-live', 'off');   // que el lector de pantalla no lea cada cambio
   let vivo = null;
   const punto = (lat, lon) => Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
-  function limpiarTaxi() { vivo = null; $('leyenda').hidden = true; if (window.quitarTaxiPedido) window.quitarTaxiPedido(); }
+  function limpiarTaxi() {
+    vivo = null; $('leyenda').hidden = true;
+    quitarCamino();
+    if (window.quitarTaxiPedido) window.quitarTaxiPedido();
+    if (window.alElegirDestino) { window.alElegirDestino = null; salirPin(); }
+  }
+
+  /* ---------- Con el pasajero a bordo: camino al destino y hora de llegada ---------- */
+  const DESTINO = 'taxiViajeDestino';   // el que el cliente elige al subir se guarda solo en su celular
+  let idPedido = null;
+  const aBordo = p => !!p && p.estado === 'llego' && !!p.abordo;
+  function destinoViaje(p, id) {
+    try { const g = JSON.parse(localStorage.getItem(DESTINO) || 'null'); if (g && g.id === id && punto(g.lat, g.lon)) return g; } catch (e) {}
+    const d = punto(p.destinoLat, p.destinoLon);
+    return d ? { ...d, nombre: p.destino } : null;
+  }
+  function elegirDestino(id) {
+    const guardar = (d, nombre) => { try { localStorage.setItem(DESTINO, JSON.stringify({ id, lat: d.lat, lon: d.lon, nombre })); } catch (e) {} };
+    const regresar = () => { dibujado = ''; if (vivo) { vivo.camino = null; vivo.encuadrado = false; } quitarCamino(); repintar(); };
+    window.alElegirDestino = (d, buscandoNombre) => {
+      if (d) {
+        guardar(d, d.nombre);
+        if (buscandoNombre) buscandoNombre.then(n => { if (n && ultimo && ultimo.id === id) { guardar(d, n); dibujado = ''; repintar(); } }).catch(() => {});
+      }
+      document.body.classList.add('con-pedido');
+      setTimeout(regresar, 60);   // después de que el mapa se acomode al salir del modo pin
+    };
+    document.body.classList.remove('con-pedido');
+    entrarPin('destino');
+  }
+  function quitarCamino() { document.body.classList.remove('con-viaje'); if (window.quitarViaje) window.quitarViaje(); }
+  // Punto del camino más cercano al taxi: cuánto falta desde ahí y qué tan lejos está del camino.
+  function enCamino(path, pos) {
+    const k = Math.cos(pos.lat * Math.PI / 180);
+    let mejor = null;
+    for (let i = 0; i < path.length - 1; i++) {
+      const a = path[i], b = path[i + 1], x = (b.lon - a.lon) * k, y = b.lat - a.lat, largo = x * x + y * y;
+      const t = largo ? Math.max(0, Math.min(1, ((pos.lon - a.lon) * k * x + (pos.lat - a.lat) * y) / largo)) : 0;
+      const q = { lat: a.lat + (b.lat - a.lat) * t, lon: a.lon + (b.lon - a.lon) * t }, lejos = distanciaRectaKm(pos, q);
+      if (!mejor || lejos < mejor.lejos) mejor = { i, q, lejos };
+    }
+    if (!mejor) return null;
+    const resto = [mejor.q, ...path.slice(mejor.i + 1)];
+    let km = 0; for (let i = 1; i < resto.length; i++) km += distanciaRectaKm(resto[i - 1], resto[i]);
+    return { resto, km, lejos: mejor.lejos };
+  }
+  // Se vuelve a pedir el camino si el taxista toma otra calle, y cada 3 minutos; nunca más de una vez cada 20 s.
+  async function pedirCamino(dest, lejos) {
+    const v = vivo, c = v.camino, ahora = Date.now();
+    if (c.pidiendo || document.hidden || ahora - c.t < 20000) return;
+    if (c.path && lejos < .15 && ahora - c.t < 180000) return;
+    c.pidiendo = true; c.t = ahora;
+    const r = await window.rutaViaje(v.pos, dest);
+    c.pidiendo = false;
+    if (r && r.path.length > 1 && r.km > 0 && r.min > 0) {
+      if (!c.path) v.encuadrado = false;   // primera vez: se acomoda el mapa para ver todo el camino
+      c.path = r.path; c.kmh = Math.min(90, Math.max(10, r.km / r.min * 60));
+    }
+    if (vivo === v && v.camino === c) taxiEnVivo();
+  }
+  function viajeEnVivo(p, id, sinSenal) {
+    const dest = destinoViaje(p, id);
+    document.body.classList.add('con-viaje');
+    if (typeof dibujar === 'function') dibujar(null);
+    if (!dest) { window.quitarViaje(); vivo.camino = null; return vivo.pos && !sinSenal ? ['Marca tu destino para ver el camino y la hora de llegada.', false] : null; }
+    const clave = dest.lat + ',' + dest.lon;
+    if (!vivo.camino || vivo.camino.clave !== clave) { vivo.camino = { clave, path: null, kmh: 0, t: 0, pidiendo: false }; vivo.encuadrado = false; window.quitarViaje(); }
+    const c = vivo.camino;
+    const av = c.path && vivo.pos ? enCamino(c.path, vivo.pos) : null;
+    window.pintarViaje(av && av.lejos < .15 ? av.resto : c.path, dest);
+    if (!vivo.pos || sinSenal) return null;
+    pedirCamino(dest, av ? av.lejos : 0);
+    const recta = distanciaRectaKm(vivo.pos, dest);
+    if (recta < .15) return ['Estás llegando a tu destino', false];
+    const km = av && av.lejos < .15 ? av.km : recta * TARIFA.FACTOR_SIN_RUTA;
+    const min = Math.max(1, Math.ceil(km / (c.kmh || TARIFA.VELOCIDAD_KMH) * 60));
+    const hora = new Date(Date.now() + min * 60000).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
+    const dist = km < 1 ? Math.max(50, Math.round(km * 20) * 50) + ' m' : km.toFixed(1) + ' km';
+    return [`Llegas en unos ${min} min · ${dist} · como a las ${hora}`, false];
+  }
   function taxiEnVivo() {
     if (!ultimo) return;
     const { p, id } = ultimo, quien = p.taxista || '';
     if (!CON_TAXI.includes(p.estado)) { limpiarTaxi(); return; }
     if (!vivo || vivo.id !== id || vivo.quien !== quien) {
       limpiarTaxi();
-      vivo = { id, quien, desde: Date.now(), estado: p.estado, llego: 0, pos: null, ts: 0, ruta: null, rutaT: 0, rutaPos: null, pidiendo: false, encuadrado: false };
+      vivo = { id, quien, desde: Date.now(), estado: p.estado, llego: 0, pos: null, ts: 0, ruta: null, rutaT: 0, rutaPos: null, pidiendo: false, encuadrado: false, camino: null };
     }
     if (p.estado === 'llego' && vivo.estado !== 'llego') vivo.llego = Date.now();
     vivo.estado = p.estado;
@@ -1661,21 +1791,23 @@ window.registrarPedido = registrarPedido;
     const enMapa = !!vivo.pos && window.pintarTaxiPedido(vivo.pos, rec, recien);
     $('leyenda').hidden = !enMapa; $('leyTu').hidden = !ultimoGPS;
     if (enMapa) {
-      window.estadoTaxiPedido(sinSenal, p.estado === 'llego' && falta !== null && falta < .25);
+      window.estadoTaxiPedido(sinSenal, p.estado === 'llego' && !p.abordo && falta !== null && falta < .25);
     }
     if (vivo.pos && rec && !sinSenal && p.estado !== 'llego') pedirRutaTaxi(rec, falta);
-    const [txt, aviso] = textoVivo(p.estado, falta, sinSenal, edad);
+    const viaje = aBordo(p) ? viajeEnVivo(p, id, sinSenal) : (quitarCamino(), null);
+    $('leyPunto').innerHTML = aBordo(p) ? '<i style="background:#D7261E;border-radius:3px"></i>Destino' : '<i style="background:#1E8E47"></i>Recogida';
+    const [txt, aviso] = viaje || textoVivo(p.estado, falta, sinSenal, edad);
     if (lineaVivo.textContent !== txt) lineaVivo.textContent = txt;
     lineaVivo.classList.toggle('aviso', aviso);
     // Al final, cuando la tarjeta ya tiene su altura: si no, taparía el punto de recogida.
     if (enMapa && !vivo.encuadrado && document.body.classList.contains('con-pedido')) vivo.encuadrado = window.encuadrarTaxiPedido();
   }
   function textoVivo(estado, falta, sinSenal, edad) {
-    if (estado === 'llego') return ['', false];
+    if (estado === 'llego' && !(ultimo && ultimo.p.abordo)) return ['', false];
     if (!vivo.pos) return Date.now() - vivo.desde < 90000 ? ['Ubicando a tu taxi…', false]
       : ['Tu taxista todavía no comparte su ubicación. Si tienes duda, llama a la central.', true];
     if (sinSenal) return ['Sin señal del taxi desde hace ' + Math.floor(edad / 60000) + ' min. Puede seguir en camino; si tarda, llama a la central.', true];
-    if (falta === null) return ['', false];
+    if (falta === null || estado === 'llego') return ['', false];
     if (falta < .15) return ['Tu taxi ya está muy cerca', false];
     if (vivo.pidiendo && !vivo.ruta) return ['Calculando cuánto falta…', false];
     // Con la ruta real se saca cuánto más largo es el camino que la línea recta y a qué velocidad se recorre.

@@ -415,6 +415,15 @@ function pitido() {
     o.connect(g); g.connect(a.destination); o.frequency.value = 880; g.gain.value = .2; o.start(); o.stop(a.currentTime + .4); } catch (e) {}
 }
 const coord = (la, lo) => typeof la === 'number' && typeof lo === 'number' && isFinite(la) && isFinite(lo);
+// El pasajero ya subió: desde aquí su app le muestra el camino al destino y la hora de llegada.
+async function iniciarViaje(p, boton) {
+  boton.disabled = true;
+  const { doc, updateDoc, serverTimestamp } = f.fs;
+  try {
+    await updateDoc(doc(f.db, 'pedidos', p.id), { abordo: serverTimestamp() });
+    if (lectura && Date.now() - lectura.t < 60000) compartirEnViaje(p.id, lectura.p);
+  } catch (e) { boton.disabled = false; aviso('No se pudo iniciar el viaje: ' + (e.code || e.message)); }
+}
 const gmaps = (la, lo) => `https://www.google.com/maps/dir/?api=1&destination=${la.toFixed(6)},${lo.toFixed(6)}&travelmode=driving`;
 const waze = (la, lo) => `https://waze.com/ul?ll=${la.toFixed(6)},${lo.toFixed(6)}&navigate=yes`;
 function enlace(padre, txt, href, cls) { const a = document.createElement('a'); a.className = 'btn chico ' + (cls || ''); a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = txt; padre.appendChild(a); }
@@ -436,7 +445,7 @@ function pintar() {
     const c = document.createElement('div'); c.className = 'pedido ' + p.estado + (p._nuevo ? ' nuevo' : '');
     const top = document.createElement('div'); top.className = 'fila';
     const h = document.createElement('span'); h.className = 'hora';
-    h.textContent = (p.creado && p.creado.toDate ? p.creado.toDate().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : 'ahora') + ' · ' + (ESTADOS[p.estado] || p.estado);
+    h.textContent = (p.creado && p.creado.toDate ? p.creado.toDate().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : 'ahora') + ' · ' + (p.estado === 'llego' && p.abordo ? 'En viaje con pasajero' : ESTADOS[p.estado] || p.estado);
     const t = document.createElement('span'); t.className = 'tarifa'; t.textContent = p.tarifa ? '$' + p.tarifa : 'tarifa por confirmar'; if (!p.tarifa) t.classList.add('sin');
     top.append(h, t); c.appendChild(top);
     dato(c, 'PASAJERO', p.nombre || 'Sin nombre');
@@ -448,6 +457,10 @@ function pintar() {
     if (p.estado === 'pendiente') btn('Aceptar viaje', 'p', 'asignado');
     if (p.estado === 'asignado') btn('Voy en camino', 'm', 'encamino');
     if (p.estado === 'asignado' || p.estado === 'encamino') btn('Ya llegué', 'p', 'llego', '¿Avisar al cliente que ya llegaste?');
+    if (p.estado === 'llego' && !p.abordo) {
+      const b = document.createElement('button'); b.className = 'btn p'; b.textContent = 'Iniciar viaje';
+      b.onclick = () => iniciarViaje(p, b); ac.appendChild(b);
+    }
     if (p.estado === 'asignado' || p.estado === 'encamino' || p.estado === 'llego') btn('Terminar viaje', 'v', 'terminado');
     c.appendChild(ac); cont.appendChild(c);
   });

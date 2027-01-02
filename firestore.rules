@@ -125,6 +125,11 @@ service cloud.firestore {
         && request.resource.data.taxiLat is number && request.resource.data.taxiLat >= 17 && request.resource.data.taxiLat <= 21
         && request.resource.data.taxiLon is number && request.resource.data.taxiLon >= -99 && request.resource.data.taxiLon <= -95
         && request.resource.data.taxiActualizado == request.time;
+      // Pasajero a bordo: el taxista toca "Iniciar viaje" cuando ya llegó; solo se anota la hora, una vez.
+      allow update: if esMiPedido()
+        && resource.data.estado == 'llego' && !('abordo' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['abordo'])
+        && request.resource.data.abordo == request.time;
       allow delete: if false;
     }
 

@@ -428,7 +428,7 @@ async function cambiar(p, estado, extra = {}) {
   const { doc, updateDoc } = f.fs;
   // Se borra la última ubicación del taxi al cerrar el viaje, y al pasarlo a otro taxista (el cliente vería el taxi equivocado).
   const borrar = ['terminado', 'cancelado'].includes(estado) || ('taxista' in extra && norm(extra.taxista) !== norm(p.taxista));
-  try { await updateDoc(doc(f.db, 'pedidos', p.id), { ...extra, estado, ...(borrar ? sinUbicacion(f) : {}) }); } catch (e) { dlg.avisar('No se pudo actualizar: ' + e.message); }
+  try { await updateDoc(doc(f.db, 'pedidos', p.id), { ...extra, estado, ...(borrar ? sinUbicacion(f) : {}), ...('taxista' in extra && norm(extra.taxista) !== norm(p.taxista) ? { abordo: f.fs.deleteField() } : {}) }); } catch (e) { dlg.avisar('No se pudo actualizar: ' + e.message); }
 }
 // Busca al taxista registrado con app por nombre (sin importar mayúsculas) o por número de taxi ("190", "Taxi 190").
 // Devuelve el nombre EXACTO de su ficha, que es el que su app usa para ver el viaje.
@@ -495,7 +495,7 @@ async function guardarTaxista(p, valor) {
   if (c.varios.length) return;   // número de taxi repetido: se resuelve al tocar Asignar
   if (c.hay && !c.registrado && v) return;   // un nombre que no coincide no se guarda solo: se confirma al tocar Asignar
   if (v === (p.taxista || '')) return;
-  try { await updateDoc(doc(f.db, 'pedidos', p.id), { taxista: v, ...extraTaxi(v), ...sinUbicacion(f) }); } catch (e) { dlg.avisar('No se pudo guardar el taxista: ' + e.message); }
+  try { await updateDoc(doc(f.db, 'pedidos', p.id), { taxista: v, ...extraTaxi(v), ...sinUbicacion(f), abordo: f.fs.deleteField() }); } catch (e) { dlg.avisar('No se pudo guardar el taxista: ' + e.message); }
 }
 function pintarFlota() {
   const activos = pedidos.filter(p => ['pendiente', 'asignado', 'encamino', 'llego'].includes(p.estado) && norm(p.taxista));
@@ -826,7 +826,7 @@ function pintar() {
     if (ord && f) {
       const b = document.createElement('button'); b.className = 'btn p'; b.textContent = 'Asignar a ' + ord.u.nombre;
       // Se guardan taxi y placas igual que al asignar a mano: el cliente los recibe en su app.
-      b.onclick = async () => { b.disabled = true; try { await f.fs.updateDoc(f.fs.doc(f.db, 'pedidos', p.id), { taxista: ord.u.nombre, unidad: ord.u.unidad, placas: ord.u.placas, estado: 'asignado', ...sinUbicacion(f) }); } catch (e) { b.disabled = false; dlg.avisar('No se pudo asignar: ' + e.message); } };
+      b.onclick = async () => { b.disabled = true; try { await f.fs.updateDoc(f.fs.doc(f.db, 'pedidos', p.id), { taxista: ord.u.nombre, unidad: ord.u.unidad, placas: ord.u.placas, estado: 'asignado', ...sinUbicacion(f), abordo: f.fs.deleteField() }); } catch (e) { b.disabled = false; dlg.avisar('No se pudo asignar: ' + e.message); } };
       fila.appendChild(b);
     }
     cont.appendChild(fila);

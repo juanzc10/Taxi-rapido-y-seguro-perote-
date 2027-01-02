@@ -438,6 +438,21 @@ describe('ubicación del taxi dentro del viaje', () => {
 });
 
 /* ===================================================================== */
+describe('pasajero a bordo (Iniciar viaje)', () => {
+  const sube = () => ({ abordo: serverTimestamp() });
+  it('lo marca solo el taxista de ese viaje, cuando ya llegó y una sola vez', async () => {
+    await assertFails(updateDoc(doc(t2, 'pedidos', 'pLlego1'), sube()));
+    await assertFails(updateDoc(doc(anon, 'pedidos', 'pLlego1'), sube()));
+    await assertFails(updateDoc(doc(t1, 'pedidos', 'pEncamino1'), sube()));
+    await assertFails(updateDoc(doc(t1, 'pedidos', 'pLlego1'), { abordo: Timestamp.fromDate(new Date('2020-01-01')) }));
+    await assertFails(updateDoc(doc(t1, 'pedidos', 'pLlego1'), { ...sube(), tarifa: 999 }));
+    await assertSucceeds(updateDoc(doc(t1, 'pedidos', 'pLlego1'), sube()));
+    await assertFails(updateDoc(doc(t1, 'pedidos', 'pLlego1'), sube()));
+    await assertSucceeds(updateDoc(doc(t1, 'pedidos', 'pLlego1'), { estado: 'terminado', cobrado: 45 }));
+  });
+});
+
+/* ===================================================================== */
 describe('ubicaciones', () => {
   const pos = () => ({ lat: 19.5614, lon: -97.2425, precision: 7, actualizado: serverTimestamp() });
 
